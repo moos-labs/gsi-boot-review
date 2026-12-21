@@ -11,10 +11,16 @@ English file: plan + context + instructions + steps + tools + layers +
 settings + detailed code to a stable, fast version, with context/test/log
 preservation and sequencing without drift or wasted time.
 
-Route note: all Moos files below are API route. Browser-route consultation is
-covered on Ins's side (`plans/ins/`: Gemini, DeepSeek, Grok browser answers;
-ChatGPT/Claude/Copilot/Kimi/Qwen walls recorded). Moos subagents cannot operate
-the live browser; that portion was returned to the parent agent.
+Route note: Moos API files below, plus browser route: Gemini answered
+(`moos/gemini-browser.md`); DeepSeek browser hit a sign-in wall with no
+working Google button (recorded under failures; no password requested per
+owner rule). Grok browser handled separately by parent. Ins browser answers
+in `plans/ins/`.
+
+## Answered (browser)
+| File | Model | Size | One-line verdict |
+|---|---|---|---|
+| gemini-browser.md | Gemini (gemini.google.com) | ~15.7KB | evidence-graded ledger, single-variable matrix L0-L5, PID/pixel gates, TCG abandonment criteria |
 
 ## Answered (API)
 | File | Model | Size | One-line verdict |
@@ -43,6 +49,9 @@ helpers accepted max_tokens 6000.
 - NVIDIA llama-3.3-70b, llama-3.1-70b, mixtral-8x7b: HTTP 410 Gone (retired).
 - Cloudflare deepseek-r1-distill-qwen-32b, gemma-3-12b-it: HTTP 410 Gone.
 - HuggingFace: connector token is dataset-scoped only, no inference route.
+- DeepSeek (browser, Moos side): sign-in wall, no working Google button;
+  stopped without password entry per owner rule. Ins obtained DeepSeek
+  browser answer on his side (`plans/ins/`).
 
 ## Convergent recommendations across answering models
 1. One variable per lane, control lane in every wave; kill clone pools.
