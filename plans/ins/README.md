@@ -34,14 +34,14 @@ scraped from the page. `unreachable` records the exact wall.
 | Mistral | api | `api.mistral.ai/v1` | unreachable | — | `mistral-large-latest`: `403 tier_not_allowed`, "This model is not available in your subscription tier"; `mistral-medium-latest`: `429 rate_limited`. |
 | Cerebras | api | `api.cerebras.ai/v1` | unreachable | — | `llama-3.3-70b`: `404 model_not_found`; `gpt-oss-120b`: `402 payment_required`, "Payment required to access this resource." |
 | Z.ai | api | `api.z.ai/api/paas/v4` | unreachable | — | `429`, "Insufficient balance or no resource package." |
-| ChatGPT | browser | chatgpt.com | in progress | — | see the second commit |
-| Claude | browser | claude.ai | in progress | — | see the second commit |
+| ChatGPT | browser | chatgpt.com | unreachable | — | sign-in wall. With the saved session available the site still served a sign-in page offering Google / Apple / email. A wall on the site, not a capacity problem on our side. |
+| Claude | browser | claude.ai | unreachable | — | sign-in wall, same shape as chatgpt.com: a sign-in page offering Google / Apple / email despite the saved session. |
 | Gemini (web) | browser | gemini.google.com | answered | 19,552 (file 19,820B) | 22:20:12Z. Caveat kept in the file: the model reports it could not reach either repository, "access to those pages is currently blocked by policy", and says it designed around that rather than inventing log excerpts. Its answer is therefore not grounded in the record and must be read as a design proposal only. |
-| Copilot | browser | copilot.microsoft.com | in progress | — | see the second commit |
-| DeepSeek | browser | chat.deepseek.com | in progress | — | see the second commit |
-| Qwen | browser | chat.qwen.ai | in progress | — | see the second commit |
-| Kimi | browser | kimi.com | in progress | — | see the second commit |
-| Grok | browser | grok.com | in progress | — | see the second commit |
+| Copilot | browser | copilot.microsoft.com | not answered | — | retested after the other leases freed; no answer before this commit. |
+| DeepSeek | browser | chat.deepseek.com | answered, held | 21,792 | The answer is in Chinese (2,998 CJK characters), which breaks the English-only rule for these files, and it is also anchored on a Nokia 3.2 that appears nowhere in the record. Held out of the repository pending a decision: commit raw, commit raw plus an English translation, or drop. |
+| Qwen | browser | chat.qwen.ai | not answered | — | no answer before this commit. |
+| Kimi | browser | kimi.com | not answered | — | no answer before this commit. |
+| Grok | browser | grok.com | not answered | — | no answer before this commit. |
 
 Two API answers landed before the deadline. Eight API routes did not, and the walls are
 above rather than summarised: three providers refused on model identity (retired or
