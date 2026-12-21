@@ -29,3 +29,36 @@ The Moos-side round-2 files are in `plans/moos/round2-*.md` and are indexed in `
 Two corrections to the round-1 picture are worth keeping: ChatGPT is not a sign-in wall (it answers
 on config-b without an account), and Claude is not a sign-in wall either (its free quota, not its
 login, is what stopped it).
+
+## Follow-up pass, 2026-12-22 00:56–01:06 EET: stronger free models, and the dead providers re-probed
+
+Done after the two API answers above had landed, on the same two keys. Each provider's own models
+endpoint was queried with the key from the vault, and every candidate model was called once before
+it was trusted. Model strings below are the provider's own `id` values, not display names.
+
+| provider | model in round 2 | strongest this account offers now | file | outcome |
+|---|---|---|---|---|
+| Cohere | `command-a-03-2025` | `command-a-plus-05-2026` — newest A-series flagship, 436,000-token context, HTTP 200 on this trial key | [`round2-cohere-command-a-plus-05-2026.md`](round2-cohere-command-a-plus-05-2026.md) | answered, 27,453 chars, 53.3 s, 89,266 input / 10,728 output tokens, RACE.md supplied whole |
+| Groq | `openai/gpt-oss-120b` | `qwen/qwen3.8-27b` — the only non-gpt-oss text model on the account | none | refused: HTTP 413 at 27,717 prompt characters, 8,000 tokens per minute. The reduced round-2 prompt (brief + the seven review files, RACE.md already impossible) does not fit this model's tokenizer, so nothing was committed for Groq. |
+
+Cohere's model list was read from `GET https://api.cohere.com/v1/models` (39 models) and Groq's from
+`GET https://api.groq.com/openai/v1/models` (11 models: `openai/gpt-oss-120b`, `openai/gpt-oss-20b`,
+`openai/gpt-oss-safeguard-20b`, `qwen/qwen3.8-27b`, `allam-2-7b`, plus speech and guard models).
+`qwen/qwen3.8-27b` is rated above `gpt-oss-120b` on published benchmark aggregates (47.5 vs 37.4 on
+the Noometry index, verified 2026-12-18), which is why it was tried rather than assumed equal.
+
+### The providers that failed in round 2, re-probed once each
+
+Fresh errors, 2026-12-22 00:59–01:01 EET. Nothing was topped up, no credits bought, no account created.
+
+| provider | wall in round 2 | fresh probe | changed? |
+|---|---|---|---|
+| OpenRouter | `402` insufficient credits | key is valid (`GET /api/v1/key` → 200, key limit $100, spend $0), inference still `402` "Insufficient credits. This account never purchased credits." | no |
+| Cerebras | `404 model_not_found` / `402 payment_required` | `401` `{"message":"Wrong API Key","type":"invalid_request_error","code":"wrong_api_key"}` — the stored key itself is now rejected | different error, same outcome |
+| NVIDIA | model retired (`410 Gone` on `meta/llama-3.3-70b-instruct`) | key works: `GET /v1/models` → 200 with a live catalogue (`moonshotai/kimi-k3.1-pro`, `google/gemma-3-12b-it`, …); the round-2 model is still `410` "reached its end of life on 2026-08-26" | not an account wall — a model-identity wall |
+| Mistral | `403 tier_not_allowed` / `429` | models list 200; `mistral-large-latest` still `403` `tier_not_allowed` | no |
+| Z.ai | `429` insufficient balance | `429` code `1113` "Insufficient balance or no resource package. Please recharge." | no |
+| Gemini API | `410` model end-of-life | `403 PERMISSION_DENIED`: "The Gemini API free tier is not available for this project. To use the Gemini API, please set up billing to upgrade to the paid tier" | different error, same outcome |
+
+NVIDIA is the one worth acting on later: the credential is good and the catalogue is current, so a
+panel run there needs only a current model string, not an account.
