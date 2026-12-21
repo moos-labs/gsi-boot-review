@@ -49,6 +49,7 @@ it was trusted. Model strings below are the provider's own `id` values, not disp
 | provider | model in round 2 | strongest this account offers now | file | outcome |
 |---|---|---|---|---|
 | Cohere | `command-a-03-2025` | `command-a-plus-05-2026` — newest A-series flagship, 436,000-token context, HTTP 200 on this trial key | [`round2-cohere-command-a-plus-05-2026.md`](round2-cohere-command-a-plus-05-2026.md) | answered, 27,453 chars, 53.3 s, 89,266 input / 10,728 output tokens, RACE.md supplied whole |
+| NVIDIA | `meta/llama-3.3-70b-instruct` (retired) | `qwen/qwen4-35b-a3b` — 1,048,576-token window, the strongest model on this key that actually serves | [`round2-nvidia-qwen4-35b-a3b.md`](round2-nvidia-qwen4-35b-a3b.md) | answered but **truncated**: streamed, 261 s, 30,551 chars, stopped at `finish_reason: length` inside section 4a; RACE.md not transportable on this route (see its header) |
 | Groq | `openai/gpt-oss-120b` | `qwen/qwen3.8-27b` — the only non-gpt-oss text model on the account | none | refused: HTTP 413 at 27,717 prompt characters, 8,000 tokens per minute. The reduced round-2 prompt (brief + the seven review files, RACE.md already impossible) does not fit this model's tokenizer, so nothing was committed for Groq. |
 
 Cohere's model list was read from `GET https://api.cohere.com/v1/models` (39 models) and Groq's from
