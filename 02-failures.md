@@ -19,3 +19,4 @@
 6. Merge box fought across quarters instead of handover after first 422.
 7. Emitter + pass-tail staged, never opened. Closed PR #15 reopened.
 8. "Identical on main" lib.sh claim without reading main (failure #14); claim asserted then true claim retracted, both unsourced (#15); Groq misquoted from summary (#16).
+9. Reported current state from a cached read; caught only by checking commits and re-reading at pinned sha e5a7104. (#17)
