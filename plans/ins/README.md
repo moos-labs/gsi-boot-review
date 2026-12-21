@@ -38,9 +38,9 @@ scraped from the page. `unreachable` records the exact wall.
 | Claude | browser | claude.ai | site-blocked | 0 | Saved profile not signed in; login or create-account page. Nothing entered. |
 | Gemini (web) | browser | gemini.google.com | answered | 19,552 (file 19,820B) | 22:20:12Z. Caveat kept in the file: the model reports it could not reach either repository, "access to those pages is currently blocked by policy", and says it designed around that rather than inventing log excerpts. Its answer is therefore not grounded in the record and must be read as a design proposal only. |
 | Copilot | browser | copilot.microsoft.com | site-blocked | 0 | Sign-in required; "Go to Chat" redirects to Microsoft authentication. Nothing entered. |
-| DeepSeek | browser | chat.deepseek.com | answered, held | 21,792 | The answer is in Chinese (2,998 CJK characters), which breaks the English-only rule for these files, and it is also anchored on a Nokia 3.2 that appears nowhere in the record. Held out of the repository pending a decision: commit raw, commit raw plus an English translation, or drop. |
-| Qwen | browser | chat.qwen.ai | not answered | — | no answer before this commit. |
-| Kimi | browser | kimi.com | not answered | — | no answer before this commit. |
+| DeepSeek | browser | chat.deepseek.com | answered, in Chinese | 21,792 | Committed raw and unchanged. The model answered in Chinese despite an English brief: 2,998 CJK characters in the prose body, code and tables in English. It is also anchored on a Nokia 3.2 that appears nowhere in the record. See the language note and the English summary below. |
+| Qwen | browser | chat.qwen.ai | site-blocked | 0 | Age-confirmation dialog requiring a birth year, preselected 2000; declined on privacy grounds, nothing submitted. |
+| Kimi | browser | kimi.com | site-blocked | 0 | Redirects to www.kimi.com; the brief was in the composer, and submit opened an account screen offering a WeChat QR or a phone number with a verification code. Nothing entered, no account created. |
 | Grok | browser | grok.com | answered | 16,593 | 22:22:54Z. |
 
 Every route was retested on a free saved profile before it was called a wall. The three
@@ -51,6 +51,56 @@ first pass's lease collision cost us time and nothing else.
 Two API answers landed before the deadline. Eight API routes did not, and the walls are
 above rather than summarised: three providers refused on model identity (retired or
 tier-restricted), two on money (no credits, no balance), one on rate limit, two on time.
+
+### Language note
+
+DeepSeek answered in Chinese. The brief was English and every other file here is English.
+The file is committed exactly as the model wrote it, because a model's answer is evidence and
+editing it destroys the evidence. A reader who cannot read Chinese should not be surprised by
+it, so the finding is recorded here rather than smoothed over: one model out of five ignored
+an explicit instruction in the brief, and it is the same model whose premise was invented.
+
+### English summary of DeepSeek's plan — written by Ins, not the model's words
+
+This is a summary for a reader deciding whether the file is worth translating properly. It is
+not a translation and nothing in it should be quoted as DeepSeek's own text.
+
+DeepSeek's diagnosis is the sharpest of the five. It says the failure was never a missing flash
+command; it was the absence of an attempt-sequence manager that holds context, refuses to
+drift, and refuses to loop. It then designs exactly that state machine.
+
+- **Division of labour, fixed by filesystem only.** Agent-A executes and collects (flash, logs,
+  timestamps). Agent-B analyses and judges (parses logs, writes verdicts, updates hypotheses).
+  They never talk to each other; they hand off through `state/attempts/{attempt_id}/`. That is
+  the closest any answer comes to solving the two-assistant problem the review describes.
+- **Every attempt is generated, not improvised.** `attempt_orchestrator.py` mints an
+  `attempt_id` bound to the GSI image hash, the vbmeta hash, the flash sequence, an expected
+  verdict window, and the verdict rules. No free-form retry is permitted.
+- **Verdicts are enumerated and must cite evidence.** `verdict_engine.py` emits one of
+  `BOOT_STABLE`, `LOOP_2S_AVB`, `LOOP_10S_INIT`, `LOOP_60S_SYSTEM`, `NO_BOOT_FASTBOOT`,
+  `ABORT_PREFLIGHT`, `UNKNOWN`, and every verdict must reference a log file with a line or byte
+  offset. An `UNKNOWN` verdict must carry `hypotheses.json` with at most three testable
+  hypotheses, each with one concrete next change.
+- **The 2s/10s rule.** A 2-3 second boot loop is read as a bootloader refusal (AVB, signature);
+  a 10-15 second loop as an init crash (verity, mount, SELinux, Treble mismatch). Each verdict
+  window therefore captures different evidence: `last_kmsg`/pstore at 2s, `logcat -b all -d` at
+  10s, a bugreport at 60s.
+- **Cold start is a first-class phase.** A re-entering agent reads `CURRENT_CONTEXT.md`,
+  `state/attempts/index.json`, and the last ten lines of `HYPOTHESIS_LEDGER.md`, then resumes.
+  An attempt with a `plan.json` and no `verdict.json` is picked up by the analysis agent without
+  waiting for the executor.
+- **Append-only evidence.** `evidence/` is never modified; new raw output goes under
+  `state/attempts/{attempt_id}/raw/`. History rows in the hypothesis ledger are never deleted.
+- **Hardcoded time windows** (2/10/60/120s) that agents may not tune, plus retry and backoff
+  settings, so a slow or impatient agent cannot move the goalposts.
+- **Code**: `verdict_engine.py`, `stall_detector.py`, `context_manager.py`, `flash_runner.py`,
+  `boot_watcher.py` — the most complete execution side of any file here, and the only one that
+  gives the analysis agent a hard evidence-citation requirement.
+
+What is wrong with it: the entire plan is for a Nokia 3.2, a physical phone flashed over
+fastboot with EDL recovery and stock firmware variants. This work ran on QEMU TCG lanes on
+GitHub runners with no device attached. The state machine transfers; the steps, the tools, the
+timing windows and the recovery path do not.
 
 ## The brief
 
@@ -245,6 +295,18 @@ the same way the two assistants already failed. Read this before reading either 
     `artifacts/` branch. Cohere: "stored in GitHub repos", 7-day retention. Gemini: a structured
     ledger keyed on a Phase 0 ingestion record. Only Groq's version survives the record's own
     experience, where the frames that mattered were the ones committed into the repository by hand.
+
+15. **The browser route can hand a model a premise from an earlier session, and it did, twice.**
+    Gemini's file and DeepSeek's file both assert that the record is about a **Nokia 3.2
+    (deadpool/DPL, A/B, arm64)** and build their plans around flashing a physical phone. That
+    device appears nowhere in the review, the workflow, the brief, or the two API answers. Two
+    independent models converging on the same wrong hardware is not coincidence; the plausible
+    cause is leftover context in the saved browser profile from a previous conversation on those
+    sites. This is the review's own failure, one layer up: a carried label acted on without
+    re-reading the source. It is also the strongest argument in this directory for the
+    evidence-ingestion gate Gemini itself proposed and then failed: before a model writes a plan,
+    make it quote the record it is planning against, and reject the plan if the quote does not
+    resolve to a file and a line.
 
 ## Files
 
