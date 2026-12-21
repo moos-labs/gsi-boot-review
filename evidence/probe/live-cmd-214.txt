@@ -1,0 +1,2 @@
+LIVE-CMD 214
+uptime; dumpsys input 2>/dev/null | grep -A4 FocusedWindows: | head -8; dumpsys activity activities 2>/dev/null | grep topResumedActivity | head -2; screencap -p /data/local/tmp/frame.png; wc -c /data/local/tmp/frame.png; sha256sum /data/local/tmp/frame.png; ls -lt /data/anr/ 2>/dev/null | head -3; pidof com.android.phone; logcat -d -b events 2>/dev/null | grep -i am_anr | tail -3
