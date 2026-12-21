@@ -4,6 +4,16 @@ Ordered 2026-12-22 for round 2, deadline 01:07 EET. Round 1 is in this same dire
 (`plans-<model>.md`, indexed in `README.md`); round 2 exists because the round-1 answers were
 short and skimmed the record.
 
+> **Read this before comparing any two files here.** Five of the seven round-2 answers came from a
+> browser chat, and **none of those sites exposes a model version**: Gemini showed `Auto` and task
+> modes, Grok showed `Fast` and a list of modes, DeepSeek showed no version at all, Claude and
+> Copilot never got past sign-in, and ChatGPT's conversation was unreachable on the retry because
+> config-b was logged out. Those five files are therefore answers from an unnamed model behind a
+> brand, and they can be compared across rounds only with that caveat attached. The two API answers
+> (Cohere, Groq) carry the exact model string the provider returned. The labels and the page each
+> was read on are in [`model-versions.md`](model-versions.md). **A future round that wants
+> version-level attribution has to use APIs only.**
+
 The round-2 brief is the round-1 brief (`brief.md`) with a new preamble and new closing
 requirements: both repositories are public and their URLs are given to every model; a model that
 cannot browse is told so plainly and is given the record text instead, and is told not to claim it
@@ -62,3 +72,16 @@ Fresh errors, 2026-12-22 00:59–01:01 EET. Nothing was topped up, no credits bo
 
 NVIDIA is the one worth acting on later: the credential is good and the catalogue is current, so a
 panel run there needs only a current model string, not an account.
+
+### Two corrections the follow-up pass turned up
+
+**NVIDIA was written off in round 2 as an account wall, and that was a diagnosis error.** The
+credential was never the problem: `GET https://integrate.api.nvidia.com/v1/models` returns 200 with
+a live catalogue on this key. What failed was a model identifier — `meta/llama-3.3-70b-instruct`
+reached end of life on 2026-08-26 and answers `410 Gone` — and the round-2 record read that as the
+account being shut. A retired model string and a dead account look the same from one call and are
+not the same thing; the fix is a current identifier, not a new account.
+
+**Cerebras changed fault class.** Round 2 saw `404 model_not_found` and `402 payment_required`. The
+same stored key is now rejected outright: `401 {"message":"Wrong API Key","type":"invalid_request_error","code":"wrong_api_key"}`.
+That is a credential to replace, not credit to wait for, and it will not clear on its own.
