@@ -149,7 +149,7 @@ unverified until tested on a lane.
 | moos/round3-cloudflare-llama-4-scout.md | @cf/meta/llama-4-scout-17b-16e-instruct (Workers AI) | 5577 B | blob 70afd5e4f859 | RACE.md head 40k + tail 40k, middle omitted | ⚠ no distinctive values or file citations — read unverified, generic |
 | moos/round3-kimi-browser.md | K2.8 Preview Max (Kimi browser; K3.1 Pro refused free capacity) | 81340 B | blob 165f465dc903 | both repo links, claims full read | verified: frame+gear sha, pid churn, run id, ANR focus, citations |
 | ChatGPT (browser, free) | `plans-moos-round3-chatgpt-browser.md` | condensed archive, honest partial read, full chat linked in file |
-| moos/round3-qwen-browser.md | Qwen4-Max Thinking (Qwen browser) | 2165 B | blob 944f9a70feb8 | both repo links; honest partial: gsi-race full, ~45 plan files skimmed | ⚠ only PDF viewport tail fragment captured (section 10.5), full answer NOT archived — read unverified from artifact |
+| moos/round3-qwen-browser.md | Qwen4-Max Thinking (Qwen browser) | 77318 B | blob 7ce32e644f89 | both repo links; honest partial: gsi-race full, ~45 plan files skimmed; model states both repos downloaded in full at pinned commits | verified: frame sha, pid churn, run id, ANR focus, citations; full verbatim answer from chat export |
 
 Failures recorded honestly (top models retried, fallbacks taken in order):
 - OpenRouter (14 free models listed; top 3 attempted): nvidia/nemotron-3-ultra-550b-a55b:free HTTP 404 (provider function not found); prime-intellect/intellect-4:free HTTP 429 upstream rate-limited (twice, incl. retry); google/gemma-4-31b-it:free HTTP 429. Answered: glm-5.3:free, nemotron-3.5-super-vl:free.
