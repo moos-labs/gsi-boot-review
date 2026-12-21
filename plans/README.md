@@ -12,18 +12,22 @@ settings + detailed code to a stable, fast version, with context/test/log
 preservation and sequencing without drift or wasted time.
 
 Route note: Moos API files below, plus browser route: Gemini answered
-(`moos/gemini-browser.md`); DeepSeek browser hit a sign-in wall with no
-working Google button (recorded under failures; no password requested per
-owner rule). Grok browser answered but invented a false premise (TECNO KG5
-phone, voice agent, Magisk) unrelated to the brief — kept raw with an
-off-topic flag, not an applicable plan. Ins browser answers
-in `plans/ins/`.
+(`moos/gemini-browser.md`). DeepSeek browser initially hit a sign-in wall
+with no working Google button (no password requested per owner rule);
+sign-in was later completed by user takeover and DeepSeek answered, but
+invented a false premise (Pixel GSI on a physical Redmi 9 / lancelot)
+unrelated to the brief — kept raw with an off-topic flag, not an
+applicable plan. Grok browser likewise answered but invented a false
+premise (TECNO KG5 phone, voice agent, Magisk) unrelated to the brief —
+kept raw with an off-topic flag, not an applicable plan. Ins browser
+answers in `plans/ins/`.
 
 ## Answered (browser)
 | File | Model | Size | One-line verdict |
 |---|---|---|---|
 | gemini-browser.md | Gemini (gemini.google.com) | ~15.7KB | evidence-graded ledger, single-variable matrix L0-L5, PID/pixel gates, TCG abandonment criteria |
 | grok-browser.md | Grok (grok.com) | ~16.7KB | ⚠ OFF-TOPIC: invented TECNO KG5 phone / voice agent / Magisk premise, unrelated to QEMU TCG GSI brief; raw record only, do not treat as applicable plan |
+| deepseek-browser.md | DeepSeek (chat.deepseek.com) | ~43.0KB | ⚠ OFF-TOPIC: invented Redmi 9 (lancelot) physical-device premise, unrelated to QEMU TCG GSI brief; sign-in completed by user takeover after earlier sign-in wall; raw record only, do not treat as applicable plan |
 
 ## Answered (API)
 | File | Model | Size | One-line verdict |
@@ -52,9 +56,12 @@ helpers accepted max_tokens 6000.
 - NVIDIA llama-3.3-70b, llama-3.1-70b, mixtral-8x7b: HTTP 410 Gone (retired).
 - Cloudflare deepseek-r1-distill-qwen-32b, gemma-3-12b-it: HTTP 410 Gone.
 - HuggingFace: connector token is dataset-scoped only, no inference route.
-- DeepSeek (browser, Moos side): sign-in wall, no working Google button;
-  stopped without password entry per owner rule. Ins obtained DeepSeek
-  browser answer on his side (`plans/ins/`).
+- DeepSeek (browser, Moos side): initially sign-in wall, no working
+  Google button, stopped without password entry per owner rule;
+  superseded — sign-in later completed by user takeover and DeepSeek
+  answered off-topic (see `moos/deepseek-browser.md`, answered table
+  above). Ins also obtained a DeepSeek browser answer on his side
+  (`plans/ins/`).
 
 ## Convergent recommendations across answering models
 1. One variable per lane, control lane in every wave; kill clone pools.
