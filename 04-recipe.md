@@ -4,7 +4,7 @@ Security provenance: insecure_adb=1 + SELinux permissive; lab recipe, not shippa
 
 Step zero (I): rebase harness branches onto main `scripts/lib.sh` (feed_size) and main `harness-win.sh` window test (`settings_resumed` at line 369), re-run probe unchanged. Cheapest known-good change, already written.
 
-Configuration (proven, run 50829786045 (I) + public workflow (M)): image LineageOS 23.2 GSI v2026.05.24 byte-identical, SHA gate untouched; branch v53-arm64; QEMU 4 cores / 8192MB ramfb, TCG (no KVM); stage=control, wincap=on; vendor rc statsd-only LD_LIBRARY_PATH + ro.vndk.version=34; setup wizard disabled, provisioned settings; Moos lanes 800x500 density120 vs Ins frame 1280x800 — divergence never isolated (M).
+Configuration (proven, run 50829786045 (I) + public workflow (M)): harness head 0259ddea on harness/win-capture-order-probe; image branch v53-arm64; QEMU 4 cores / 8192MB ramfb. Reported only (M): image LineageOS 23.2 GSI v2026.05.24 byte-identical SHA gate untouched; TCG/no-KVM. stage=control, wincap=on; vendor rc statsd-only LD_LIBRARY_PATH + ro.vndk.version=34; setup wizard disabled, provisioned settings; Moos lanes 800x500 density120 vs Ins frame 1280x800 — divergence never isolated (M).
 
 Steps with artifact lines (I):
 1. Launch lane with config above.
