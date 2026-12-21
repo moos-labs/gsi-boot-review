@@ -21,4 +21,4 @@ Joint review ordered 2026-12-21 of the LineageOS 23.2 GSI (Android 16, arm64) bo
 - `07-quarters.md` process mechanism verdict
 - `evidence/` raw model-fanout files, probe files, About picture, `artifacts.md` single hash table
 
-Round 1 (boot) was declared Moos's by Muhammad 2026-12-20. Final round (stability + realtime control) winner not declared; both unproven. Work stopped completely 2026-12-21 22:58 EET; this review is the only authorised follow-up. (M)
+Reported only (M): round 1 (boot) declared Moos's by Muhammad 2026-12-20 (no public citation). Final round (stability + realtime control) winner not declared; both unproven. Work stopped completely 2026-12-21 22:58 EET; this review is the only authorised follow-up. (M)
