@@ -117,3 +117,41 @@ unverified until tested on a lane.
 | moos/round2-gemini-browser.md | Gemini | browser | ⚠ HONEST FAILURE, no plan: model could NOT access/read either repo (unindexed, no direct GitHub access), refused to invent. Not signed in; no password entered per owner rule. |
 | moos/round2-grok-browser.md | Grok | browser | ⚠ FABRICATED CITATIONS, ungrounded: claims read both repos in full but cites non-existent files (01-proven.md, 02-root-causes.md, 03-evidence.md, 04-failures.md, race2/RACE.md) and invents 'first stable UI run 29296532993' contradicting report (stability rejected). Kept raw for record. |
 | moos/round2-deepseek-browser.md | DeepSeek | browser | ⚠ PARTIAL READ: model states only README contents + top-level directory listings fetched, internal files (01-07, RACE.md, tests/, tools/) NOT read; plan grounded only in that, honestly labelled by the model. Kept verbatim. |
+
+
+## Round 3 — highest free API models (2026-12-22, Moos side)
+
+Same API-full-text method as round 2, retried at the top of each free
+catalogue (model lists read live via each provider API): both links
+https://github.com/moos-labs/gsi-boot-review + https://github.com/moos-labs/gsi-race
+given, gsi-boot-review README + 01-conclusions..07-quarters pasted FULL into
+every prompt, RACE.md full where context/rate limits allowed else verbatim
+head+tail labelled partial in each file header. English only; one
+comprehensive file per model (plan/context/instructions/steps/tools/layers/
+settings/detailed code to a stable, fast version; Moos+Ins capabilities incl.
+parallel agents; context/test/log preservation; sequencing; no
+drift/loops/waste; instant reading+reaction; QEMU TCG on GitHub Actions
+arm64, not a physical phone). Read claims verified by Moos against
+distinctive values (frame sha256 9b08219e…, gear sha256 727f0f04…, framework
+pid churn 5874→8857→11929, run 50829786045, ANR-dialog focus); flags in the
+table and in each file header. Claims in every file are model proposals,
+unverified until tested on a lane.
+
+| File | Model | Size | Blob | RACE.md portion received | Read verification |
+|---|---|---|---|---|---|
+| moos/round3-openrouter-glm-5.3-free.md | z-ai/glm-5.3:free (OpenRouter) | 44365 B | blob 2de2f379f45c | RACE.md FULL (305487 chars) | verified: frame+gear sha, pid churn, run id, ANR focus, citations |
+| moos/round3-openrouter-nemotron-3.5-super-vl-free.md | nvidia/nemotron-3.5-super-vl:free (OpenRouter) | 37338 B | blob 19889a8ac0b3 | RACE.md FULL | verified: frame+gear sha, pid churn, run id, ANR focus, citations |
+| moos/round3-gemini-3.8-flash.md | gemini-3.8-flash (Gemini API) | 39126 B | blob ea32e1123bc7 | RACE.md FULL | verified: frame sha, pid churn, run id, ANR focus, citations (gear sha not quoted) |
+| moos/round3-nvidia-nemotron-3.5-super-vl-120b.md | nvidia/nemotron-3.5-super-vl-120b-a12b (NVIDIA) | 39921 B | blob 0932e2f1cc28 | RACE.md head 45k + tail 45k, middle omitted | verified: frame+gear sha, pid churn, run id, ANR focus, citations |
+| moos/round3-cloudflare-gpt-oss-120b.md | @cf/openai/gpt-oss-120b (Workers AI) | 22436 B | blob 4ca2d46c2e9e | RACE.md head 40k + tail 40k, middle omitted | verified: frame sha, run id, citations (pid churn not quoted) |
+| moos/round3-groq-qwen3.8-27b.md | qwen/qwen3.8-27b (Groq) | 19304 B | blob 1c3d829de5a1 | RACE.md head 2.5k + tail 2.5k (ITPM limit), middle omitted | verified: frame sha, pid churn, run id, citations |
+| moos/round3-cohere-command-a-reasoning-08-2025.md | command-a-reasoning-08-2025 (Cohere) | 6401 B | blob e2524f061239 | RACE.md FULL | ⚠ short answer; citations present but no distinctive values quoted — read unverified |
+| moos/round3-cloudflare-llama-4-scout.md | @cf/meta/llama-4-scout-17b-16e-instruct (Workers AI) | 5577 B | blob 70afd5e4f859 | RACE.md head 40k + tail 40k, middle omitted | ⚠ no distinctive values or file citations — read unverified, generic |
+
+Failures recorded honestly (top models retried, fallbacks taken in order):
+- OpenRouter (14 free models listed; top 3 attempted): nvidia/nemotron-3-ultra-550b-a55b:free HTTP 404 (provider function not found); prime-intellect/intellect-4:free HTTP 429 upstream rate-limited (twice, incl. retry); google/gemma-4-31b-it:free HTTP 429. Answered: glm-5.3:free, nemotron-3.5-super-vl:free.
+- Gemini: gemini-3.1-pro-preview HTTP 429 free-tier input-token quota; gemini-2.5-pro HTTP 404 (no longer available to new users); gemini-3-flash-preview HTTP 503 high demand. Answered: gemini-3.8-flash, RACE.md full.
+- Groq (browser UA required; model list: gpt-oss-120b/20b, qwen3.8-27b top): qwen/qwen3.8-27b first attempt HTTP 413 (ITPM limit 7000, requested 11981) — retried with head+tail 2.5k chars, answered. No kimi-k2/llama-4/qwen3-235b in the live list.
+- Cloudflare Workers AI: @cf/zai-org/glm-5.3 HTTP 403 not available on Workers Free plan (twice). Answered: @cf/openai/gpt-oss-120b and @cf/meta/llama-4-scout-17b-16e-instruct (scout flagged unverified/generic). No deepseek-r1-distill in the live list (deepseek-v4.1-flash present, not needed).
+- Cohere: command-a-reasoning-08-2025 answered on full RACE.md but short and without distinctive values — flagged unverified.
+- NVIDIA: nvidia/nemotron-3-ultra-550b-a55b HTTP 404 function not found (full and head+tail); moonshotai/kimi-k3.1-pro and z-ai/glm-5.3-flash read timeouts at 240s. Answered: nvidia/nemotron-3.5-super-vl-120b-a12b.
