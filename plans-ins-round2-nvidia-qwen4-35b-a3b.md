@@ -9,8 +9,8 @@ prompt_chars: 27822
 reasoning_chars: 42107 (separate reasoning stream, not part of the answer)
 finish_reason: length — TRUNCATED. The answer stops inside section 4a at 20,000 output tokens. It is committed exactly as it stopped; nothing was completed by hand.
 RACE.md: NOT SUPPLIED. This model's window would take it (context_window 1,048,576), but the route does not: a single non-streamed request carrying RACE.md, and the message below alone, are both dropped at the gateway at about two minutes with a network error before any HTTP status. Streaming the message without RACE.md is what completes at all. The message itself says RACE.md is absent and must not be claimed as read.
-files_supplied: README.md, 01-conclusions.md, 02-failures.md, 03-successes.md, 04-recipe.md, 05-unproven.md, 06-root-causes.md (all complete, unedited), plans/ins/brief.md (round-1 brief, complete)
-brief: round-2 brief = new preamble + plans/ins/brief.md + round-2 closing requirements, the same brief every other round-2 answer was produced from
+files_supplied: README.md, 01-conclusions.md, 02-failures.md, 03-successes.md, 04-recipe.md, 05-unproven.md, 06-root-causes.md (all complete, unedited), plans-ins-brief.md (round-1 brief, complete)
+brief: round-2 brief = new preamble + plans-ins-brief.md + round-2 closing requirements, the same brief every other round-2 answer was produced from
 model_selection: the account's own catalogue was queried and every candidate called before use. moonshotai/kimi-k3.1-pro never returned (aborted at 20 s on a 3-token ping; an earlier attempt hung past 2.5 minutes); google/gemma-3-12b-it and nvidia/nemotron-3-ultra-550b-a55b answer 404 "Not found for account"; z-ai/glm-5.3-flash and minimaxai/minimax-m3.1-flash hang past 20 s. qwen/qwen4-35b-a3b answers in about a second on a short prompt, publishes a 1,048,576-token window, and is the strongest model on this key that actually serves.
 sent_at: 2026-12-22T01:09:31+02:00
 attempt: 1 (truncated)

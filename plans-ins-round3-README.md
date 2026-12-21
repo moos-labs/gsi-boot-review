@@ -1,7 +1,7 @@
 # plans/ins — round 3 model panel
 
 Ordered 2026-12-22 for round 3, deadline 01:50 EET. Round 1 (`plans-<model>.md`) and round 2
-(`round2-*.md`, indexed in [`round2-README.md`](round2-README.md)) are in this same directory.
+(`round2-*.md`, indexed in [`round2-README.md`](plans-ins-round2-README.md)) are in this same directory.
 
 Round 3 exists because round 2's browser answers could not be attributed to a model version. This
 round went back to APIs first: every file below whose route is `api` carries the model identifier

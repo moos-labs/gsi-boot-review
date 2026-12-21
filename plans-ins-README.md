@@ -12,7 +12,7 @@ are quoted from those files, verbatim. `RACE.md` in the sibling race repository 
 reachable from this machine (private; no credential for it on the box), so it is not quoted
 here and no model was given anything from it.
 
-- Brief: [`brief.md`](brief.md)
+- Brief: [`brief.md`](plans-ins-brief.md)
 - Brief sha256: `43e9a9b493aee8f2cd20fa115a990096f4be3c131618785f66f9ed23a8ab58cb`
 - Brief size: 10,626 bytes
 - Every plan file's header carries the model, the route, the endpoint host or site, the

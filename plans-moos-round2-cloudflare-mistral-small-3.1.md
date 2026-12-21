@@ -241,14 +241,14 @@ tail -f /path/to/logcat.log
 - **Shared Test Suite**: `moos-labs/gsi-race` (Muhammad, 2026-12-21 04:58 EET).
 - **Raw Logs**: Preserved in `evidence/` directory.
 - **Frames**: Preserved in `evidence/` directory.
-- **Evidence**: Preserved in `evidence/artifacts.md` single hash table.
+- **Evidence**: Preserved in `evidence-artifacts.md` single hash table.
 
 ### Preservation Across Sessions
 - **Context**: Preserved in shared repo.
 - **Test Suite**: Run independently by each assistant.
 - **Raw Logs**: Preserved in `evidence/` directory.
 - **Frames**: Preserved in `evidence/` directory.
-- **Evidence**: Preserved in `evidence/artifacts.md` single hash table.
+- **Evidence**: Preserved in `evidence-artifacts.md` single hash table.
 
 ## 7. No Drift, No Loops, No Waste
 

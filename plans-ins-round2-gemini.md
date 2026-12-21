@@ -11,7 +11,7 @@ Provenance & Epistemic Boundary
 
 Grounded in supplied review record (gsi-boot-review): All facts about the LineageOS 23.2 GSI (Android 16, arm64) GitHub Actions QEMU TCG (no-KVM) lab runs, evidence grades, run 50829786045, run-50562770380-settings-about.png, scripts/lib.sh feed_size(), check.py, boot-test.yml (v53-arm64), harness 0259ddea, and the failures/root causes of Moos (M) and Ins (I).
 
-Unknown (not supplied): RACE.md and tests//tools/ from moos-labs/gsi-race, 07-quarters.md, evidence/model-fanout-mine/decisive-experiment-matrix-20261221.md, raw serial.log lines beyond those cited, exact LIVE-CMD comment-to-run mappings, and any shippable (enforcing SELinux + non-insecure-adb) configuration. No contents of RACE.md are assumed or implied.
+Unknown (not supplied): RACE.md and tests//tools/ from moos-labs/gsi-race, 07-quarters.md, evidence-model-fanout-mine-decisive-experiment-matrix-20261221.md, raw serial.log lines beyond those cited, exact LIVE-CMD comment-to-run mappings, and any shippable (enforcing SELinux + non-insecure-adb) configuration. No contents of RACE.md are assumed or implied.
 
 Proposed implementation choices: The .agent-state/ layout, lease protocol, fingerprint circuit breaker, cache-keyed reuse rules, browser/API worker wrappers, and tools/pipeline_ctl.py below.
 

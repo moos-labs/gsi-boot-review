@@ -47,7 +47,7 @@ The plan exploits the **Moos (M) + Ins (I)** parallel‑agent model, the **q
 | **Log‑reactor** | `logwatcher.sh` (new, see Section 3) | – | Reads host & guest logs *live*, triggers rules (latency ≤ 2 s) |
 | **Experiment matrix driver** | `matrix-runner.py` | Python 3.11 | Executes one‑variable experiments (Section 4) |
 
-All tools are **checked‑in** under `tools/` with SHA‑256 hashes recorded in `evidence/artifacts.md` (see `01‑conclusions.md` #5‑#10).  
+All tools are **checked‑in** under `tools/` with SHA‑256 hashes recorded in `evidence-artifacts.md` (see `01‑conclusions.md` #5‑#10).  
 
 ---
 

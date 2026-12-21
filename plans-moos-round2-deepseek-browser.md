@@ -18,7 +18,7 @@ Links given to the model (both public): https://github.com/moos-labs/gsi-boot-re
 
 | Role | Capability used | Must read before acting | Must write after acting |
 |---|---|---|---|
-| M-role (execution owner) | Run GitHub Actions arm64 lanes, QEMU TCG launch, adb capture, artifact hashing | `02-failures.md` (failure classes), `04-recipe.md` (proven steps only), `evidence/artifacts.md` (hash table) | New `evidence/` entries with sha256, run id, and grade |
+| M-role (execution owner) | Run GitHub Actions arm64 lanes, QEMU TCG launch, adb capture, artifact hashing | `02-failures.md` (failure classes), `04-recipe.md` (proven steps only), `evidence-artifacts.md` (hash table) | New `evidence/` entries with sha256, run id, and grade |
 | I-role (adversarial reviewer) | Cross-check claims against locators, enforce grade taxonomy, detect unpinned reads | `01-conclusions.md`, `03-successes.md`, `06-root-causes.md`, `07-quarters.md` | A review note per run citing file+line or blob; reject any "proven" without locator |
 
 **Why this division is grounded in the repos.** The gsi-boot-review README explicitly says: "Each assistant reviewed his own work and the other's, failures first, full transparency." And: "Every read a dispute rests on carries the ref it was read at. An unpinned read is not evidence of current state. (I)" The I-role's first duty is therefore to pin every read. The M-role's first duty is to produce artifacts that can carry a locator.
@@ -68,7 +68,7 @@ The following are not available in the fetched excerpts and must be read from th
 - The ranked root causes in `06-root-causes.md`.
 - The process mechanism verdict in `07-quarters.md`.
 - The `RACE.md` content and the `check.py` implementation.
-- The `evidence/artifacts.md` hash table.
+- The `evidence-artifacts.md` hash table.
 
 This is a deliberate feature of the plan, not a gap. The first instruction below is to fetch and pin these files. Until they are read, any code or setting proposed here is **unproven** by definition.
 
@@ -92,7 +92,7 @@ These instructions are derived from the grade taxonomy and the process statement
 
 **I8. Stop at the declared stop.** "Work stopped completely 2026-12-21 22:58 EET; this review is the only authorised follow-up." — No new lane may be opened outside the review's files. New evidence goes into `evidence/` and is referenced from the review files.
 
-**I9. One hash table.** `evidence/artifacts.md` is described as the "single hash table." Every new artifact's sha256 goes there, not into a new file.
+**I9. One hash table.** `evidence-artifacts.md` is described as the "single hash table." Every new artifact's sha256 goes there, not into a new file.
 
 **I10. Do not commit __pycache__.** `gsi-race/.gitignore` says "tests: do not commit __pycache__" (proven from listing). This is a small rule but it prevents noise in the evidence tree.
 
@@ -109,7 +109,7 @@ Fetch the following at their current commit SHAs and record the SHAs in a new `e
 - `gsi-boot-review/05-unproven.md`
 - `gsi-boot-review/06-root-causes.md`
 - `gsi-boot-review/07-quarters.md`
-- `gsi-boot-review/evidence/artifacts.md`
+- `gsi-boot-review/evidence-artifacts.md`
 - `gsi-race/RACE.md`
 - `gsi-race/tests/check.py` (verify commit ≥ #90)
 - `gsi-race/tools/loki_live.py`
@@ -156,7 +156,7 @@ For each run:
 
 1. Capture the raw output (model-fanout file, probe file, or log slice) into `evidence/<run-id>/`.
 2. Compute `sha256sum` over the captured file.
-3. Append the hash to `evidence/artifacts.md` (the single hash table).
+3. Append the hash to `evidence-artifacts.md` (the single hash table).
 4. Write the run id, the pinned SHA, the `check.py` commit, and the failure class being tested into a run note.
 
 No hash, no evidence. This is the direct application of I2.
@@ -182,7 +182,7 @@ Only after this review may the M-role write "proven" in `01-conclusions.md` or `
 |---|---|---|---|
 | `gsi-race/tools/loki_live.py` | gsi-race listing, commit "versioned reader, cap 5000, env credential" | It is a versioned reader; it caps at 5000; it uses an env credential | Its CLI, its output format, its error classes |
 | `gsi-race/tests/check.py` | gsi-race listing, commit "#90 ... boot/focus/PNG false-PASS fixes" | It has had false-PASS fixes in boot, focus, and PNG detection | Its exact detection logic, its exit codes, its CLI |
-| `evidence/artifacts.md` | gsi-boot-review README | It is the single hash table | Its current contents |
+| `evidence-artifacts.md` | gsi-boot-review README | It is the single hash table | Its current contents |
 | `04-recipe.md` | gsi-boot-review README | It contains "proven steps only" and exclusions | Which steps are in it |
 | `05-unproven.md` | gsi-boot-review README | It contains three cheapest next checks first, then proposals | The three checks' text |
 | `02-failures.md` | gsi-boot-review README | It contains numbered failures with class | The failure classes |
@@ -199,7 +199,7 @@ Only after this review may the M-role write "proven" in `01-conclusions.md` or `
 
 **Layer 3 — Boot and stability harness.** `check.py` (post-#90) and `RACE.md`. Proven to exist; content not fetched.
 
-**Layer 4 — Log and evidence layer.** `loki_live.py` (capped 5000, env credential) and `evidence/artifacts.md` (single hash table). Proven properties as above.
+**Layer 4 — Log and evidence layer.** `loki_live.py` (capped 5000, env credential) and `evidence-artifacts.md` (single hash table). Proven properties as above.
 
 **Layer 5 — Review and grading layer.** The six review files plus `07-quarters.md`. Proven to exist; content not fetched.
 
@@ -249,7 +249,7 @@ git clone --quiet "$RACE_REPO" "$WORKDIR/race"
   echo "## gsi-boot-review"
   echo "commit: $(git -C "$WORKDIR/boot-review" rev-parse HEAD)"
   for f in 01-conclusions.md 02-failures.md 03-successes.md 04-recipe.md \
-           05-unproven.md 06-root-causes.md 07-quarters.md evidence/artifacts.md; do
+           05-unproven.md 06-root-causes.md 07-quarters.md evidence-artifacts.md; do
     if [ -f "$WORKDIR/boot-review/$f" ]; then
       echo "- $f sha256=$(sha256sum "$WORKDIR/boot-review/$f" | cut -d' ' -f1)"
     else
@@ -342,7 +342,7 @@ LINES="$(wc -l < "$OUT")"
 if [ "$LINES" -ge 5000 ]; then
   echo "TRUNCATED: $LINES lines (cap 5000 reached)" | tee -a "$OUT.stderr"
 fi
-sha256sum "$OUT" >> evidence/artifacts.md
+sha256sum "$OUT" >> evidence-artifacts.md
 ```
 
 **Falsifier:** if `LOKI_LIVE` is unset or the credential is missing, the script exits non-zero; no fallback reader is allowed.
@@ -351,12 +351,12 @@ sha256sum "$OUT" >> evidence/artifacts.md
 
 ```bash
 #!/usr/bin/env bash
-# evidence/hash-append.sh — appends one line per artifact to evidence/artifacts.md
+# evidence/hash-append.sh — appends one line per artifact to evidence-artifacts.md
 set -euo pipefail
 ARTIFACT="${1:?usage: hash-append.sh <artifact-path>}"
 RUN_ID="${2:?usage: hash-append.sh <artifact-path> <run-id>}"
 SHA="$(sha256sum "$ARTIFACT" | cut -d' ' -f1)"
-printf '| %s | %s | %s |\n' "$RUN_ID" "$ARTIFACT" "$SHA" >> evidence/artifacts.md
+printf '| %s | %s | %s |\n' "$RUN_ID" "$ARTIFACT" "$SHA" >> evidence-artifacts.md
 ```
 
 **Rule:** no artifact is cited in a run note until its line is in `artifacts.md`. This is the single-table rule.
@@ -369,7 +369,7 @@ The two assistants are named M and I in the repos. The management model below do
 
 **Parallel unit 2 — I-role: adversarial review.** Owns the grade taxonomy, the pinning check, the locator check, and the conflict check against `02-failures.md`. Does not run lanes. Its output is a review note per run, with a verdict: accepted, downgraded, or rejected.
 
-**Parallel unit 3 — shared context (not an agent).** The pinned files and `evidence/artifacts.md`. Both roles read from it; neither writes to it except through the scripts above. This is the context preservation mechanism: the context is not in either assistant's memory, it is in the pinned files and the single hash table.
+**Parallel unit 3 — shared context (not an agent).** The pinned files and `evidence-artifacts.md`. Both roles read from it; neither writes to it except through the scripts above. This is the context preservation mechanism: the context is not in either assistant's memory, it is in the pinned files and the single hash table.
 
 **Synchronization point.** After each run, the M-role writes the run note; the I-role reviews it; only then does the next run start. This is a barrier, not a pipeline. The barrier prevents the drift that comes from starting run N+1 while run N's grade is unresolved.
 

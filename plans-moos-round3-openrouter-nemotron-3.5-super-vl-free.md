@@ -157,7 +157,7 @@ Doom criteria: odsign/keystore LOCKED never boot; boot_completed not reached wit
 
 Section 4: Context/test/log preservation.
 
-- Single source of truth: this plan file + RACE.md (merged head) + gsi-boot-review evidence/artifacts.md hash table. Pinned-ref reads: every read carries ref (blob/run id/sha). Unpinned read not evidence.
+- Single source of truth: this plan file + RACE.md (merged head) + gsi-boot-review evidence-artifacts.md hash table. Pinned-ref reads: every read carries ref (blob/run id/sha). Unpinned read not evidence.
 - Raw artifact archiving: upload all artifacts (pass-control, serial.log, control.log, milestones.txt, hostshare/guest-settings.png, ss-samples.txt, device-props.txt, adb-image-transport.log). Never run suite against summarised evidence (02-failures M #6, I #5). Suite against raw evidence: check.py reads the actual artifact files.
 - Moos+Ins split: per-attempt agents (one dedicated agent per live attempt), reviewer (merger != author, clean review round), coordinator (quarter-hour context update + test-suite discussion). Ownership checklists: each quarter record names run id + exit code + artifact read, or names the miss. Two consecutive misses on one side stop that side's claims for the quarter (RACE.md two-miss rule). No report falls through: 15-second turn reply, 5-minute merge deadline, merger != author, cross-merge rule.
 - Instant reading/reaction loops: poll interval 15s per turn (RACE.md), event hooks on GitHub Actions status + issue comments, latency budget: react same pass not on schedule (RACE.md standing instructions). Quarter-hour suite run at :00/:15/:30/:45 and from start of every runner. loki_live.py poll --mins 180 --limit 2000 --full --grep 'Booting Linux|boot_completed=1'.

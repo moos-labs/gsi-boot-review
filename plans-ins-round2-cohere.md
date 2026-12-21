@@ -10,8 +10,8 @@ input_tokens: 111610 (provider-reported)
 output_tokens: 2155 (provider-reported)
 finish_reason: COMPLETE
 RACE.md: arrived whole, in one part. Fetched complete from raw.githubusercontent.com (305,701 bytes on disk = 305,487 characters) and sent inside the same single message as the review files and the brief.
-files_supplied: README.md, 01-conclusions.md, 02-failures.md, 03-successes.md, 04-recipe.md, 05-unproven.md, 06-root-causes.md (all complete, unedited), plans/ins/brief.md (round-1 brief, complete), RACE.md (complete)
-brief: round-2 brief = new preamble + the round-1 brief (plans/ins/brief.md) + round-2 closing requirements, plus one added directive that the document must be complete rather than summarised
+files_supplied: README.md, 01-conclusions.md, 02-failures.md, 03-successes.md, 04-recipe.md, 05-unproven.md, 06-root-causes.md (all complete, unedited), plans-ins-brief.md (round-1 brief, complete), RACE.md (complete)
+brief: round-2 brief = new preamble + the round-1 brief (plans-ins-brief.md) + round-2 closing requirements, plus one added directive that the document must be complete rather than summarised
 sent_at: 2026-12-22T00:43:09+02:00
 attempt: 2
 note: attempt 1 (same route, same full text, no directive) answered in 8,298 characters without a code section and is preserved in commit fcbaa7f. Attempt 2 is the answer committed here, unedited. Both are the model's own words.

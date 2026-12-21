@@ -48,7 +48,7 @@ From gsi-boot-review:
 
 06-root-causes.md — ranked root causes.
 
-evidence/artifacts.md — the single hash table for all artifacts.
+evidence-artifacts.md — the single hash table for all artifacts.
 
 From gsi-race:
 
@@ -131,7 +131,7 @@ After each commit, run tests/check.py in isolation. If any check that previously
 
 When all proven failure classes have a passing falsifier and no regressions, run the full baseline recipe once. Log every step's output hash.
 
-Compare the full-run output hashes to the evidence/artifacts.md hash table. Any mismatch is a drift_event and blocks promotion.
+Compare the full-run output hashes to the evidence-artifacts.md hash table. Any mismatch is a drift_event and blocks promotion.
 
 Phase 4 — Freeze and handoff
 
@@ -292,6 +292,6 @@ gsi-race/tests/check.py — the actual verification logic. The plan's test_gap d
 
 gsi-race/tools/loki_live.py — the actual reader implementation. The cap-handling code in Section 7 must match its real interface.
 
-evidence/artifacts.md — the hash table. Phase 3 step 4 compares full-run hashes to this table; the table must be parsed into a machine-readable form.
+evidence-artifacts.md — the hash table. Phase 3 step 4 compares full-run hashes to this table; the table must be parsed into a machine-readable form.
 
 Until these are read, the plan cannot claim to lead to a "stable, fast version" of the pipeline. Any execution before retrieval would be operating on directory listings, not evidence.

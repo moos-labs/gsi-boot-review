@@ -73,7 +73,7 @@ vndk counterfactual: one lane odsign setting removed, one restored, same checks.
 
 One input event → one changed pixel. Only proof of realtime.
 
-Proposals (all unproven): pid-keyed started/service_lost reset (I, highest-value untested guest-side change; falsifier: intent re-fires into new framework or not); Cohere surface-binding before screencap (I); model hypotheses (M) in evidence/model-fanout-mine/decisive-experiment-matrix-20261221.md (cortex-a76/a57 A/B, SVE on/off, GICv3, tb-size, virtio-blk cache=unsafe/io_uring, ramfb vs virtio-gpu, skiagl/30 Hz, dexopt off, delayed host-adb); screencap -d 0 is excluded (disproven live: invalid Display Id); Mistral DeepLinkHomepageActivity exclusion (I).
+Proposals (all unproven): pid-keyed started/service_lost reset (I, highest-value untested guest-side change; falsifier: intent re-fires into new framework or not); Cohere surface-binding before screencap (I); model hypotheses (M) in evidence-model-fanout-mine-decisive-experiment-matrix-20261221.md (cortex-a76/a57 A/B, SVE on/off, GICv3, tb-size, virtio-blk cache=unsafe/io_uring, ramfb vs virtio-gpu, skiagl/30 Hz, dexopt off, delayed host-adb); screencap -d 0 is excluded (disproven live: invalid Display Id); Mistral DeepLinkHomepageActivity exclusion (I).
 
 1.4 What the pipeline must become (target properties)
 
@@ -139,7 +139,7 @@ Order is the record's (05-unproven.md): cheapest first.
 3.2. Lane VNDK. One lane with the odsign setting removed, one restored, same checks. The configuration under test — vendor rc statsd-only LD_LIBRARY_PATH + ro.vndk.version=34 — is proven present in public code (.github/workflows/boot-test.yml, branch v53-arm64); that it is the cause via a missing VNDK v36 APEX / linkerconfig crash is unproven (falsifier given). This lane tests the counterfactual only.
 3.3. Lane REALTIME. One input event → visible pixel change in the next captured frame. The 4.4 s figure is poll interval (lower bound), not latency; the lane records input timestamp, capture timestamp, and the pixel-diff hash. Passing this lane is the only proof of realtime in the record's vocabulary.
 3.4. Lane PID-RESET (proposal, unproven): pid-keyed started/service_lost reset; falsifier: intent re-fires into new framework or not.
-3.5. Model-hypothesis matrix lanes (proposal, unproven), from evidence/model-fanout-mine/decisive-experiment-matrix-20261221.md: cortex-a76/a57 A/B, SVE on/off, GICv3, tb-size, virtio-blk cache=unsafe/io_uring, ramfb vs virtio-gpu, skiagl/30 Hz, dexopt off, delayed host-adb. Each is one lane, one variable. screencap -d 0 is excluded (disproven live: invalid Display Id). Mistral DeepLinkHomepageActivity exclusion stands (correct code basis main:308 excludes homepage.*; run claim unsourced).
+3.5. Model-hypothesis matrix lanes (proposal, unproven), from evidence-model-fanout-mine-decisive-experiment-matrix-20261221.md: cortex-a76/a57 A/B, SVE on/off, GICv3, tb-size, virtio-blk cache=unsafe/io_uring, ramfb vs virtio-gpu, skiagl/30 Hz, dexopt off, delayed host-adb. Each is one lane, one variable. screencap -d 0 is excluded (disproven live: invalid Display Id). Mistral DeepLinkHomepageActivity exclusion stands (correct code basis main:308 excludes homepage.*; run claim unsourced).
 
 Phase 4 — Cold re-entry, scheduling, and instant reaction
 

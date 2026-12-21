@@ -9,8 +9,8 @@ prompt_chars: 27965
 reasoning_effort: low
 finish_reason: stop
 RACE.md: NOT SUPPLIED. Attempt 1 sent the complete record (333,172-character prompt = 92,144 tokens) and the provider refused it before the model saw it: HTTP 413, "Request too large for model `openai/gpt-oss-120b` in organization `org_01m47n2rvpekr9ak532bcvghef` service tier `on_demand` on tokens per minute (TPM): Limit 8000, Requested 92144, please reduce your message size and try again. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing". This account's cap is 8,000 tokens per minute, so neither the whole file nor two halves of it can be sent on this key. Attempt 2 (this file) sent the brief and the seven review files only, and told the model in the message itself that RACE.md is not included and must not be claimed as read.
-files_supplied: README.md, 01-conclusions.md, 02-failures.md, 03-successes.md, 04-recipe.md, 05-unproven.md, 06-root-causes.md (all complete, unedited), plans/ins/brief.md (round-1 brief, complete)
-brief: round-2 brief = new preamble + the round-1 brief (plans/ins/brief.md) + round-2 closing requirements, plus the explicit RACE.md-absent note
+files_supplied: README.md, 01-conclusions.md, 02-failures.md, 03-successes.md, 04-recipe.md, 05-unproven.md, 06-root-causes.md (all complete, unedited), plans-ins-brief.md (round-1 brief, complete)
+brief: round-2 brief = new preamble + the round-1 brief (plans-ins-brief.md) + round-2 closing requirements, plus the explicit RACE.md-absent note
 sent_at: 2026-12-22T00:41:39+02:00
 attempt: 2
 -->

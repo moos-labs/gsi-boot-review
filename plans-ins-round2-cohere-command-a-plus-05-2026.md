@@ -10,8 +10,8 @@ input_tokens: 89291 (provider-reported, reasoning included)
 output_tokens: 10728 (provider-reported; 3963 of them reasoning)
 finish_reason: COMPLETE
 RACE.md: arrived whole, in one part. Fetched complete from raw.githubusercontent.com inside the same single message as the review files and the brief.
-files_supplied: README.md, 01-conclusions.md, 02-failures.md, 03-successes.md, 04-recipe.md, 05-unproven.md, 06-root-causes.md (all complete, unedited), plans/ins/brief.md (round-1 brief, complete), RACE.md (complete)
-brief: round-2 brief = new preamble + plans/ins/brief.md + round-2 closing requirements, byte-identical to the brief every round-2 answer was produced from
+files_supplied: README.md, 01-conclusions.md, 02-failures.md, 03-successes.md, 04-recipe.md, 05-unproven.md, 06-root-causes.md (all complete, unedited), plans-ins-brief.md (round-1 brief, complete), RACE.md (complete)
+brief: round-2 brief = new preamble + plans-ins-brief.md + round-2 closing requirements, byte-identical to the brief every round-2 answer was produced from
 model_selection: strongest model this key offers, checked against the provider's own list rather than assumed. GET https://api.cohere.com/v1/models (page_size=1000) at 2026-12-22T00:57:59+02:00 with this key returned 39 models. command-a-plus-05-2026 is the newest A-series flagship and the largest context on the account (436,000), and a live chat call on it returned HTTP 200 on this trial key before the run. command-a-03-2025, round 2's model (288,000 context), is superseded by it.
 sent_at: 2026-12-22T00:58:26+02:00
 attempt: 1
