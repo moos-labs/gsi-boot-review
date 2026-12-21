@@ -14,13 +14,16 @@ preservation and sequencing without drift or wasted time.
 Route note: Moos API files below, plus browser route: Gemini answered
 (`moos/gemini-browser.md`); DeepSeek browser hit a sign-in wall with no
 working Google button (recorded under failures; no password requested per
-owner rule). Grok browser handled separately by parent. Ins browser answers
+owner rule). Grok browser answered but invented a false premise (TECNO KG5
+phone, voice agent, Magisk) unrelated to the brief — kept raw with an
+off-topic flag, not an applicable plan. Ins browser answers
 in `plans/ins/`.
 
 ## Answered (browser)
 | File | Model | Size | One-line verdict |
 |---|---|---|---|
 | gemini-browser.md | Gemini (gemini.google.com) | ~15.7KB | evidence-graded ledger, single-variable matrix L0-L5, PID/pixel gates, TCG abandonment criteria |
+| grok-browser.md | Grok (grok.com) | ~16.7KB | ⚠ OFF-TOPIC: invented TECNO KG5 phone / voice agent / Magisk premise, unrelated to QEMU TCG GSI brief; raw record only, do not treat as applicable plan |
 
 ## Answered (API)
 | File | Model | Size | One-line verdict |
