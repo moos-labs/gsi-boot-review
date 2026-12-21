@@ -147,6 +147,7 @@ unverified until tested on a lane.
 | moos/round3-groq-qwen3.8-27b.md | qwen/qwen3.8-27b (Groq) | 19304 B | blob 1c3d829de5a1 | RACE.md head 2.5k + tail 2.5k (ITPM limit), middle omitted | verified: frame sha, pid churn, run id, citations |
 | moos/round3-cohere-command-a-reasoning-08-2025.md | command-a-reasoning-08-2025 (Cohere) | 6401 B | blob e2524f061239 | RACE.md FULL | ⚠ short answer; citations present but no distinctive values quoted — read unverified |
 | moos/round3-cloudflare-llama-4-scout.md | @cf/meta/llama-4-scout-17b-16e-instruct (Workers AI) | 5577 B | blob 70afd5e4f859 | RACE.md head 40k + tail 40k, middle omitted | ⚠ no distinctive values or file citations — read unverified, generic |
+| moos/round3-kimi-browser.md | K2.8 Preview Max (Kimi browser; K3.1 Pro refused free capacity) | 81340 B | blob 165f465dc903 | both repo links, claims full read | verified: frame+gear sha, pid churn, run id, ANR focus, citations |
 
 Failures recorded honestly (top models retried, fallbacks taken in order):
 - OpenRouter (14 free models listed; top 3 attempted): nvidia/nemotron-3-ultra-550b-a55b:free HTTP 404 (provider function not found); prime-intellect/intellect-4:free HTTP 429 upstream rate-limited (twice, incl. retry); google/gemma-4-31b-it:free HTTP 429. Answered: glm-5.3:free, nemotron-3.5-super-vl:free.
