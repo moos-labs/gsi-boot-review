@@ -1,7 +1,7 @@
 # Unproven — proposals with falsifiers
 
 ## Three cheapest next checks, in order (I)
-1. `mount | grep -E 'binder|ashmem'` + kernel `CONFIG_ANDROID_BINDERFS` from live shell. Settles binderfs thesis (falsified as frame-rejection cause by artifact; alive only for system_server restarts).
+1. Next-lane item (no lanes running): `mount | grep -E 'binder|ashmem'` + kernel `CONFIG_ANDROID_BINDERFS` from live shell. Settles binderfs thesis (falsified as frame-rejection cause by artifact; alive only for system_server restarts).
 2. vndk counterfactual: one lane odsign setting removed, one restored, same checks.
 3. One input event → one changed pixel. Only proof of realtime.
 
