@@ -10,6 +10,7 @@ Joint review ordered 2026-12-21 of the LineageOS 23.2 GSI (Android 16, arm64) bo
 - **reported only** — stated in records, artifact not re-checked.
 - **unproven** — proposal/hypothesis with expected effect and falsifier.
 - **inference** — deduction, labelled, with the observation it rests on.
+- Every read a dispute rests on carries the ref it was read at. An unpinned read is not evidence of current state. (I)
 
 ## Files
 - `01-conclusions.md` confirmed conclusions with grade + locator
