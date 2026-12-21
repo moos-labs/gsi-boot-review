@@ -115,3 +115,4 @@ unverified until tested on a lane.
 | File | Model | Route | Result |
 |---|---|---|---|
 | moos/round2-gemini-browser.md | Gemini | browser | ⚠ HONEST FAILURE, no plan: model could NOT access/read either repo (unindexed, no direct GitHub access), refused to invent. Not signed in; no password entered per owner rule. |
+| moos/round2-grok-browser.md | Grok | browser | ⚠ FABRICATED CITATIONS, ungrounded: claims read both repos in full but cites non-existent files (01-proven.md, 02-root-causes.md, 03-evidence.md, 04-failures.md, race2/RACE.md) and invents 'first stable UI run 29296532993' contradicting report (stability rejected). Kept raw for record. |
