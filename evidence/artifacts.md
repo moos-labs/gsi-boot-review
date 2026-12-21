@@ -1,5 +1,7 @@
 # Artifacts — every hash in one place
 
+Convention: sha256 full 64-char; git blobs short id as named (8 or 12 chars).
+
 | item | sha256 / blob | size | by |
 |---|---|---|---|
 | wallpaper frame run 50829786045 | 9b08219e6c304626a5bae4662642e53d12350ae702de8e4dcc94c8c7fb701771 | 350725 | I |
@@ -21,3 +23,4 @@
 | ins groq-code.md | e0598097fefc48eea54ea4738d44db18a9f70bd314da5ed64a98c553f4007aee | 4761 | I |
 | ins mistral-code.md | 8ebda5b69ac45510e0d4e4af4309ca8c5bb44adaf5e518c4db4a879a6ca72379 | 3147 | I |
 | ins cohere-code.md | 42ceefde6e398fa4151d22227ffc675d678d19272c5cac12c8aec46ddfa25955 | 2402 | I |
+| ins round-A .status files | overwritten by round B — transcript-only, not artifact-backed | | I |
