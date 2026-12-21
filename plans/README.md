@@ -109,3 +109,9 @@ answered. No other failures in round 2; all seven models answered.
 Note: Gemini answers are shorter than the 16384-token cap allowed — the models
 stopped, not truncated by the helper. Claims in every file are model proposals,
 unverified until tested on a lane.
+
+### Round 2 — browser
+
+| File | Model | Route | Result |
+|---|---|---|---|
+| moos/round2-gemini-browser.md | Gemini | browser | ⚠ HONEST FAILURE, no plan: model could NOT access/read either repo (unindexed, no direct GitHub access), refused to invent. Not signed in; no password entered per owner rule. |
