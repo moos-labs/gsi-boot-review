@@ -58,6 +58,16 @@ without checking.
 
 Every answer is the model's own text, unedited below its provenance header.
 
+### Browser lane outcomes with no file
+
+| site | outcome | detail |
+|---|---|---|
+| `gemini.google.com` | **unfinished at deadline** - no file | The prompt was submitted and a 21,924-character response page was still loading with its web search running at the 01:50 deadline. Not a failure and not an answer: there is no file because the reply never finished arriving. |
+| `chat.qwen.ai` | blocked - no file | Google SSO on the Ins account reached a human-verification slider; two attempts rejected. Account creation completion unverified. Nothing personal entered. |
+| `kimi.com` | blocked - no file | The `.com` site demands phone verification; the `.ai` Google SSO failed with "could not identify a unique session". Nothing personal entered. |
+| `copilot.microsoft.com` | not attempted | Deliberately skipped to spend the remaining time on Perplexity and Gemini. |
+
+
 ## Routes probed, and the exact wall
 
 | route | what happened tonight |
