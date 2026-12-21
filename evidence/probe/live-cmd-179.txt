@@ -1,0 +1,2 @@
+LIVE-CMD 179
+uptime; dumpsys input 2>/dev/null | grep -iE "focused" | head -6; dumpsys activity activities 2>/dev/null | grep -E "mResumedActivity|topResumedActivity" | head -4; screencap -p /sdcard/frame.png; wc -c /sdcard/frame.png; ls -lt /data/anr/ 2>/dev/null | head -3
