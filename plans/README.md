@@ -75,3 +75,37 @@ helpers accepted max_tokens 6000.
 5. Raw artifact archiving + pinned-ref reads + suite on raw evidence; single
    owner checklist binding every report to a mandatory next item; instant
    log/frame reaction loops with latency budgets; terminal-state accounting.
+
+
+## Round 2 — API-full-text redo (2026-12-22)
+
+Round 1 error: models received only the Moos brief. Muhammad 2026-12-22 00:37 EET
+approved making moos-labs/gsi-race public and redoing the consultations with direct
+links https://github.com/moos-labs/gsi-boot-review +
+https://github.com/moos-labs/gsi-race. API models cannot browse, so actual repo text
+was pasted verbatim into each prompt: gsi-boot-review README + 01-conclusions..
+07-quarters in full for every model, plus the RACE.md portion stated per file
+(full for Gemini; head+latest-tail verbatim, middle omitted, for the rest).
+Each file header records route (API-full-text), date, links, and exact portion.
+Prompt (English only): ONE comprehensive file — plan + context + instructions +
+steps + tools + layers + settings + detailed code to a stable, fast version;
+Moos+Ins capabilities incl. parallel agents; context/test/log preservation;
+no drift/loops/waste; instant reading / immediate reactions.
+
+| File | Model | Size | Blob | RACE.md portion received |
+|---|---|---|---|---|
+| moos/round2-gemini-3.1-flash-lite.md | gemini-3.1-flash-lite | 5887 B | blob 68c87aee0d1f | RACE.md FULL text, all 305487 chars, no truncation |
+| moos/round2-gemini-3-flash-preview.md | gemini-3-flash-preview | 9099 B | blob 7404ec10dd2c | RACE.md FULL text, all 305487 chars, no truncation |
+| moos/round2-cohere-command-a-03-2025.md | command-a-03-2025 | 8579 B | blob 114aefb4d744 | RACE.md verbatim head chars 0..90000 + verbatim latest tail chars 215487..305487 of 305487 total; middle chars 90000..215487 omitted for context limits |
+| moos/round2-cloudflare-llama-3.3-70b.md | @cf/meta/llama-3.3-70b-instruct-fp8-fast | 7105 B | blob 6daea55f77b1 | RACE.md verbatim head chars 0..30000 + verbatim latest tail chars 275487..305487 of 305487 total; middle chars 30000..275487 omitted for context limits |
+| moos/round2-cloudflare-qwen2.5-coder-32b.md | @cf/qwen/qwen2.5-coder-32b-instruct | 10204 B | blob fac837ecedb2 | RACE.md verbatim head chars 0..30000 + verbatim latest tail chars 275487..305487 of 305487 total; middle chars 30000..275487 omitted for context limits |
+| moos/round2-cloudflare-mistral-small-3.1.md | @cf/mistralai/mistral-small-3.1-24b-instruct | 11974 B | blob cf5f3ef69066 | RACE.md verbatim head chars 0..30000 + verbatim latest tail chars 275487..305487 of 305487 total; middle chars 30000..275487 omitted for context limits |
+| moos/round2-groq-gpt-oss-120b.md | openai/gpt-oss-120b | 5476 B | blob 0aacaf284130 | RACE.md verbatim head chars 0..2500 + verbatim latest tail chars 302987..305487 of 305487 total; middle omitted — Groq free-tier TPM limit 8000 tokens/request (first attempt HTTP 413: requested 42600) forced this truncation |
+
+Failures recorded honestly: Groq openai/gpt-oss-120b first attempt HTTP 413
+(free-tier TPM limit 8000 tokens/request; requested 42600) — retried once with a
+TPM-sized portion (review repo still full; RACE.md head+tail 2500 chars each),
+answered. No other failures in round 2; all seven models answered.
+Note: Gemini answers are shorter than the 16384-token cap allowed — the models
+stopped, not truncated by the helper. Claims in every file are model proposals,
+unverified until tested on a lane.
