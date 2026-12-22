@@ -76,7 +76,7 @@ Status meanings:
 | C16 | FAIL/halt alert stops lane same pass before any chat; halt latency ≤15 s | check: `halt_latency_s` |
 | C17 | Missing/stale/unparseable verdict = FAIL halt; silence never health | check: `verdict-stale` |
 | C18 | Experiment 5+5: identical conditions, assignment sole variable, INFRA_FAIL replaced, metrics LLM-free from branches, decision before attempt 11, tie = cross-party | check: `experiment-ledger` |
-| C19 | Live-log publisher runs on its own timer, independent of boot waits; publishing must not stop across flash/reboot into the image (Moos ruling 2026-12-22) | UNENFORCED |
+| C19 | Live-log publisher runs on its own timer, independent of boot waits; publishing must not stop across flash/reboot into the image (Moos ruling 2026-12-22) | check: `publisher-own-timer` |
 
 ## D. Context (§16)
 
