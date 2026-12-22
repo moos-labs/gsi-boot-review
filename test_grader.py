@@ -3,6 +3,7 @@
 branches = only ready branches, missing = [{source, reason}],
 guest_captures verbatim. PASS = declared present AND missing empty."""
 import json, unittest
+from unittest import mock
 
 import grader
 
@@ -77,6 +78,88 @@ class TestGrader(unittest.TestCase):
         self.assertEqual(grader.pick_halt_ready_ref({"ins/halt-ready": "x"}),
                          "ins/halt-ready")
         self.assertIsNone(grader.pick_halt_ready_ref({}))
+
+    def test_halt_ready_refs_every_run_oldest_first(self):
+        refs = {"ins/halt-ready/333333": "c", "ins/halt-ready/111111": "a",
+                "ins/halt-ready/222222": "b", "logs/111111/logcat": "d"}
+        self.assertEqual(
+            grader.halt_ready_refs(refs),
+            [("111111", "ins/halt-ready/111111"),
+             ("222222", "ins/halt-ready/222222"),
+             ("333333", "ins/halt-ready/333333")])
+        self.assertEqual(grader.halt_ready_refs({"ins/halt-ready": "x"}),
+                         [(None, "ins/halt-ready")])
+        self.assertEqual(grader.halt_ready_refs({}), [])
+
+    def test_ungraded_skips_current_regrades_moved_and_new(self):
+        refs = {"ins/halt-ready/111111": "a", "ins/halt-ready/222222": "b2",
+                "ins/halt-ready/333333": "c"}
+        existing = {"111111": {"halt_ready_sha": "a"},      # current: skip
+                    "222222": {"halt_ready_sha": "b1"}}     # moved: regrade
+        self.assertEqual(
+            grader.ungraded(grader.halt_ready_refs(refs), refs, existing),
+            [("222222", "ins/halt-ready/222222"),
+             ("333333", "ins/halt-ready/333333")])
+        # Unreadable existing verdict record also regrades.
+        self.assertEqual(
+            grader.ungraded([("111111", "ins/halt-ready/111111")], refs,
+                            {"111111": None}),
+            [("111111", "ins/halt-ready/111111")])
+
+    def _multi_refs(self, runs):
+        refs = {}
+        for run in runs:
+            refs[f"ins/halt-ready/{run}"] = f"halt-{run}"
+            for s in SOURCES:
+                refs[f"logs/{run}/{s}"] = "a" * 40
+        return refs
+
+    def _halt_doc(self, run, missing=()):
+        branches = [f"logs/{run}/{s}" for s in SOURCES
+                    if s not in [m["source"] for m in missing]]
+        return grader.parse_halt_ready({"halt-ready.json": json.dumps(
+            {"run": run, "branches": branches, "missing": list(missing)})})
+
+    def test_grade_all_grades_every_ungraded_run_in_one_pass(self):
+        runs = ["111111", "222222", "333333"]
+        refs = self._multi_refs(runs)
+        docs = {"ins/halt-ready/222222": self._halt_doc("222222"),
+                "ins/halt-ready/333333": self._halt_doc(
+                    "333333", [{"source": "dmesg", "reason": "never ready"}])}
+        existing = {"111111": {"halt_ready_sha": "halt-111111"}}
+        with mock.patch.object(grader, "read_halt_ready",
+                               side_effect=lambda ref: docs[ref]), \
+             mock.patch.object(grader, "branch_has_parent", return_value=True):
+            records, _ = grader.grade_all(refs=refs, existing=existing,
+                                          prev_latest=None)
+        self.assertEqual([(r["run_id"], r["verdict"]) for r in records],
+                         [("222222", "PASS"), ("333333", "FAIL")])
+        self.assertIn("dmesg", records[1]["reason"])
+
+    def test_grade_all_nothing_new_when_all_graded(self):
+        refs = self._multi_refs(["111111"])
+        existing = {"111111": {"halt_ready_sha": "halt-111111"}}
+        records, _ = grader.grade_all(refs=refs, existing=existing,
+                                      prev_latest=None)
+        self.assertEqual(records, [])
+
+    def test_grade_all_no_handover_is_inconclusive(self):
+        records, _ = grader.grade_all(refs={}, existing={}, prev_latest=None)
+        self.assertEqual(len(records), 1)
+        self.assertEqual(records[0]["verdict"], "INCONCLUSIVE")
+        self.assertIsNone(records[0]["run_id"])
+
+    def test_publish_plan_per_run_and_latest(self):
+        recs = [{"run_id": "222222"}, {"run_id": "333333"}]
+        per_run, latest = grader.publish_plan(recs, {"run_id": "111111"})
+        self.assertEqual(per_run, recs)
+        self.assertEqual(latest["run_id"], "333333")
+        # Backfilled older run must not replace a newer latest.
+        per_run, latest = grader.publish_plan([{"run_id": "222222"}],
+                                              {"run_id": "333333"})
+        self.assertEqual([r["run_id"] for r in per_run], ["222222"])
+        self.assertIsNone(latest)
+        self.assertEqual(grader.publish_plan([], None), ([], None))
 
 
 if __name__ == "__main__":
