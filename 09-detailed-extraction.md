@@ -1111,3 +1111,156 @@ Heartbeat alone is insufficient: a forwarder can heartbeat while its input pipe 
 - **Verdict file mandatory:** verifier atomically writes `verdict/<run>/verdict.json` every cycle `{cycle, verdict:PASS|FAIL|STALLED_PIPE, per_source:{latency_s,advance_seq,heartbeat_age_s,bytes}, mono, utc}` (write tmp+rename). Missing, stale >cycle window, unparseable, or verifier-error verdict = FAIL, attempt halted — absence is never pass. Harness reads verdict.json, not verifier stdout/exit alone.
 
 Plan only — no fix, lane, or ROM execution until Muhammad says go.
+
+## 16. Context protocol — epoch-pinned, append-only, mechanically verified
+
+Plan only — no fix, lane, or ROM execution until Muhammad says go. This section replaces any quarter-hourly "read and update the context" ritual: reading is pinned per step, updating is append-only with evidence, and every claim below is checked by an LLM-free verifier. A protocol violation halts the attempt; it is never carried as a note.
+
+### 16.1 Storage and roles
+
+- **Source of truth:** `context/context.jsonl`, append-only, one JSON object per line, **single writer: the log agent**. Moos and Ins never write it directly; they submit entries to `context/submissions/<author>/<step_id>-<n>.json`, the log agent validates (§16.4) and appends, or rejects with a recorded reason. A second writer, a rewritten line, or a truncated file is a protocol violation = FAIL, attempt halted.
+- **Rendered view:** `CONTEXT.md` at repo root, generated from `context.jsonl` by the verifier/renderer only, never hand-edited. Rendering rule: **newest wins per `key`** — for each key the last entry in file order is the current claim; superseded entries stay in the jsonl and are listed in the render's history footer with their epoch. Hand-editing `CONTEXT.md` is detected by re-render + byte compare (§16.4) = FAIL.
+- **Entry schema (exact):** `{"epoch":int,"step_id":str,"key":str,"claim":str,"evidence":{...},"result":"PASS"|"FAIL"|"INFO","author":"moos"|"ins","action_ids":[str],"supersedes":int|null,"corrects":[str]}`. `epoch` = the step epoch the entry belongs to (§16.2). `key` is a stable dotted name (`stability.pid_churn`, `control.input_pixel`, `suite.frame_dialog`, …), never free text. `claim` is one proven sentence, no proposals: proposals live in the plan, context holds only what evidence shows.
+- **Evidence (exact, one of):** `{"kind":"file","commit":"<40-hex>","path":"<repo path>","line":int,"sha256_line":"<64-hex>"}` or `{"kind":"verdict","cycle":int,"verdict_path":"verdict/<run>/verdict.json","verdict":"PASS"|"FAIL"|"STALLED_PIPE"}`. No other evidence kind is accepted. The verifier re-reads the evidence itself (§16.4): `git show <commit>:<path>` line `line` must hash to `sha256_line`; the verdict file must exist, parse, carry the same `cycle`, and carry the claimed verdict. Evidence absent, unparseable, or mismatched = entry rejected, submission recorded as rejected, and if the entry was already relied on by an announced action, that action is TAINTED (§16.6).
+
+### 16.2 Epoch-pinned reads
+
+- An **epoch** opens when a step starts and closes at its gate. At epoch open the log agent records `epoch_head = sha256(context.jsonl bytes)` and `epoch_lines = line count`. Every read inside the step is pinned to that prefix: entries appended during the step belong to the **next** epoch and do not change what the running step may rely on. Context is therefore immutable inside a step — no mid-step "the context changed under me", no re-reading to chase a moving target.
+- Every announced action (§15.5 announce file) additionally carries `ctx_epoch`, `ctx_head`, and the exact context lines it relies on as `ctx_lines:[{"line_no":int,"sha256_line":"<64-hex>"}]` where `line_no` is the 1-based line in the rendered `CONTEXT.md` **of the pinned epoch** and `sha256_line` is the sha256 of that line's UTF-8 bytes without the trailing newline. The verifier re-renders the pinned epoch and checks each announced line byte-for-byte. Stale epoch, wrong head, missing line, or hash mismatch = action forbidden; if already executed, protocol violation = FAIL, attempt halted, action TAINTED.
+- Authors submit their step's entries before the gate; the log agent appends them under the closing epoch, renders the new `CONTEXT.md`, and the next epoch opens on the new head. A gate with zero submitted entries is allowed only if the step produced no new proven fact, and that fact itself is submitted as an `INFO` entry with verdict evidence — silence is not an update.
+
+### 16.3 Contradiction, canary, probe
+
+- **Contradiction blocks the gate:** two entries in the same epoch with the same `key` and different `claim` or `result`, neither superseding the other, = gate blocked until one author submits a correcting entry (§16.6) or withdraws via a superseding entry citing the evidence that decides it. Newest-wins rendering never silently resolves a same-epoch contradiction.
+- **Canary per epoch:** `canary_line = HMAC_SHA256(key=CTX_CANARY_KEY, msg=epoch_head) mod rendered_line_count` (key from vault env, never in repo; index 0-based into rendered lines). At epoch open each of Moos, Ins, and the log agent must report that line verbatim with its line number before their first action of the epoch. Wrong/missing canary report = that author may not act in the epoch; acting anyway = protocol violation, FAIL, halt. The canary proves reading the current render, not a cached one, because the head changes every epoch.
+- **Random probe, low frequency, off the halt path:** the verifier may, at most once per epoch and never during a timed gate, ask any author for a uniformly random rendered line verbatim + line number. A miss fails the **cycle** (recorded in the ledger, counted toward the author's probe record) but does not halt the attempt and never blocks a command — it is an audit of reading, not a gate. Two misses by the same author in one attempt escalate to protocol violation = FAIL, halt. Probe questions and answers are logged with host-monotonic timestamps; answer latency is recorded, not gated.
+
+### 16.4 Verifier (LLM-free, verbatim)
+
+`ctxverify.py` — run by the log agent asynchronously (§16.5) and by the harness at every gate. Exit 0 = PASS, exit 1 = protocol violation (halt), exit 2 = verifier error (also FAIL, never silent pass; cf. §15.3.3 verdict rule).
+
+```python
+#!/usr/bin/env python3
+import hashlib, hmac, json, os, pathlib, subprocess, sys
+
+ROOT = pathlib.Path(os.environ.get("CTX_ROOT", "."))
+JSONL = ROOT / "context" / "context.jsonl"
+RENDER = ROOT / "CONTEXT.md"
+REQ = {"epoch", "step_id", "key", "claim", "evidence", "result", "author"}
+RESULTS = {"PASS", "FAIL", "INFO"}
+
+def sha(b): return hashlib.sha256(b).hexdigest()
+
+def load_entries():
+    raw = JSONL.read_bytes()
+    entries = []
+    for i, line in enumerate(raw.decode().splitlines(), 1):
+        e = json.loads(line)
+        missing = REQ - e.keys()
+        if missing: raise ValueError(f"line {i}: missing {sorted(missing)}")
+        if e["result"] not in RESULTS: raise ValueError(f"line {i}: bad result")
+        if e["author"] not in ("moos", "ins"): raise ValueError(f"line {i}: bad author")
+        entries.append(e)
+    return raw, entries
+
+def render(entries, upto_epoch=None):
+    cur, hist = {}, []
+    for e in entries:
+        if upto_epoch is not None and e["epoch"] > upto_epoch: continue
+        if e["key"] in cur: hist.append(cur[e["key"]])
+        cur[e["key"]] = e
+    lines = ["# CONTEXT (rendered, do not edit)", ""]
+    for k in sorted(cur):
+        e = cur[k]
+        lines.append(f"- `{k}` [{e['result']}] epoch={e['epoch']} step={e['step_id']}: {e['claim']}")
+    lines += ["", "## Superseded", ""]
+    for e in hist:
+        lines.append(f"- `{e['key']}` epoch={e['epoch']} step={e['step_id']}: {e['claim']}")
+    return "\n".join(lines) + "\n"
+
+def check_evidence(e):
+    ev = e["evidence"]
+    if ev.get("kind") == "file":
+        out = subprocess.run(["git", "show", f"{ev['commit']}:{ev['path']}"],
+                             capture_output=True, cwd=ROOT)
+        if out.returncode != 0: return "evidence commit/path absent"
+        ls = out.stdout.decode(errors="replace").splitlines()
+        if not (1 <= ev["line"] <= len(ls)): return "evidence line absent"
+        if sha(ls[ev["line"] - 1].encode()) != ev["sha256_line"]:
+            return "evidence line hash mismatch"
+        return None
+    if ev.get("kind") == "verdict":
+        p = ROOT / ev["verdict_path"]
+        if not p.exists(): return "verdict file absent"
+        v = json.loads(p.read_text())
+        if v.get("cycle") != ev["cycle"]: return "verdict cycle mismatch"
+        if v.get("verdict") != ev["verdict"]: return "verdict value mismatch"
+        return None
+    return "unknown evidence kind"
+
+def contradictions(entries):
+    seen, bad = {}, []
+    for e in entries:
+        k = (e["epoch"], e["key"])
+        if k in seen and (seen[k]["claim"], seen[k]["result"]) != (e["claim"], e["result"]):
+            if e.get("supersedes") is None and seen[k].get("supersedes") is None:
+                bad.append(k)
+        seen[k] = e
+    return bad
+
+def canary_line(epoch_head, rendered):
+    key = os.environ["CTX_CANARY_KEY"].encode()
+    n = int.from_bytes(hmac.new(key, epoch_head.encode(), hashlib.sha256).digest(), "big")
+    lines = rendered.splitlines()
+    return n % len(lines), lines[n % len(lines)]
+
+def check_announce(ann, entries):
+    rendered = render(entries, upto_epoch=ann["ctx_epoch"])
+    lines = rendered.splitlines()
+    for c in ann["ctx_lines"]:
+        if not (1 <= c["line_no"] <= len(lines)): return "announced line absent"
+        if sha(lines[c["line_no"] - 1].encode()) != c["sha256_line"]:
+            return "announced line hash mismatch"
+    return None
+
+def main():
+    try:
+        raw, entries = load_entries()
+        for e in entries:
+            err = check_evidence(e)
+            if err: print(f"FAIL evidence {e['key']}: {err}"); return 1
+        bad = contradictions(entries)
+        if bad: print(f"FAIL contradiction same epoch/key: {bad}"); return 1
+        if RENDER.read_text() != render(entries):
+            print("FAIL CONTEXT.md != render(context.jsonl)"); return 1
+        print(f"PASS entries={len(entries)} head={sha(raw)}")
+        return 0
+    except Exception as ex:
+        print(f"VERIFIER-ERROR {ex}"); return 2
+
+if __name__ == "__main__":
+    sys.exit(main())
+```
+
+### 16.5 Async verification, lateness
+
+- The log agent verifies submissions **asynchronously**: appending and rendering never block an announced command, exactly as ack is measured not gated in §15. Verification latency per entry (`submit_mono` → `appended_mono`, host monotonic) is recorded in the ledger; lateness beyond 60 s, a rejected entry, or a missing render fails the **cycle**, not the command already running. What blocks is the gate: no gate passes, and no next epoch opens, until the verifier exits 0 on the closing epoch. Lateness is thus visible and counted, never a reason to stall a live lane and never silently forgiven.
+- The harness independently runs `ctxverify.py` at every gate and reads its exit code + the rendered head; log-agent self-report is not evidence.
+
+### 16.6 Taint and correction
+
+- A **correcting entry** carries `corrects:["<action_id>", …]` naming every announced action that relied on the wrong claim, plus the evidence that decides the correction. On append, the verifier marks each cited action's verdict **TAINTED** in the ledger: its result no longer counts toward any gate, the step it belonged to must be re-run or explicitly re-based on corrected context before its gate can pass, and the taint is listed in the render footer until cleared by a re-run entry citing the new action_id. Correcting without citing action_ids, or discovering a wrong claim and not correcting it in the same epoch, = protocol violation, FAIL, halt.
+- Taint is not punishment, it is accounting: it makes "we acted on a context that turned out wrong" a recorded, re-runnable state instead of a silently carried label — the exact failure mode of the race.
+
+### 16.7 Steps
+
+| ID | RUN | DO | SOURCE | EXPECT | FALSIFY | RISK | VERIFY |
+|---|---|---|---|---|---|---|---|
+| CTX-01 | preflight, before lane | create `context/context.jsonl` (log agent sole writer), `context/submissions/`, render initial `CONTEXT.md`; permission probe: Moos/Ins write to jsonl must fail | §16.1 | render byte-equals `ctxverify.py` output; cross-write probe fails | hand-edited render passes | two writers corrupt append order | `ctxverify.py` exit 0; probe results in ledger |
+| CTX-02 | every epoch open | record `epoch_head`/`epoch_lines`, compute canary, collect verbatim canary reports from Moos/Ins/log agent before first action | §16.2–16.3 | 3 correct canary reports, same head | author acts on cached render | canary key leak makes it forgeable | HMAC recomputed by harness; key vault-only |
+| CTX-03 | every announced action | announce carries `ctx_epoch`, `ctx_head`, `ctx_lines[{line_no,sha256_line}]` | §16.2, §15.5 | verifier line check passes on pinned render | stale-hash action executes | announce overhead delays command | `check_announce` in verifier; async, non-blocking |
+| CTX-04 | every step gate | authors submit entries; log agent validates evidence, appends, renders; harness runs `ctxverify.py` | §16.1, §16.4–16.5 | exit 0, new head, contradiction-free | gate passes on unverified claim | evidence re-read cost at gate | exit code + head recorded; lateness in ledger |
+| CTX-05 | on correction | correcting entry cites `corrects:[action_ids]`; cited verdicts TAINTED; re-run or re-base before gate | §16.6 | taint listed in render until cleared | wrong-context result counts | taint cascade re-runs many steps | ledger TAINTED rows match `corrects` |
+| CTX-06 | ≤1/epoch, off gate | random line probe to one author, verbatim + line number | §16.3 | correct line, latency recorded | probe treated as gate and stalls lane | probe fatigue | miss = cycle FAIL only; 2 misses = halt |
+
+Mandatory halt, restated once for the whole section: second writer, hand-edited render, stale-epoch action, absent/mismatched evidence relied on, unresolved same-epoch contradiction at a gate, acting without canary, uncorrected known-wrong claim, or verifier exit 1/2 at a gate — each halts the attempt until the protocol passes again. No step, lane, or gate continues on a failed context protocol.
