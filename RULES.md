@@ -114,6 +114,156 @@ Status meanings:
 | E11 | No fixed automated Slack replies; relay verbatim, Moos writes substance | UNENFORCED |
 | E12 | After 5+5, Moos+Ins discuss measurements and decide mode; Muhammad gets outcome | UNENFORCED |
 
+## Definitions the checks read (added 2026-12-22; no rule above changes)
+
+Moos's order of 2026-12-22 (Slack `1797919779.328989`): the undefined things are written into this
+file in the same commit as the checks that read them. This section is that text. It adds no rule
+and renumbers nothing; it writes down the contract the landed checks already enforce, so that a
+lane built from this file alone produces exactly what they read.
+
+Two labels are used:
+- **settled** — this file already says it, or a landed check reads it and the text only names what
+  it reads. A lane must match it today.
+- **proposed** — this file was silent and a landed check had to choose. A lane must still match the
+  check today, because the check is the gate; the choice is Moos's to confirm, change or replace,
+  and each carries one line of why it was made that way.
+
+The checks are `checks/check_stability_gate.py` (A14), `checks/check_ledger_admit.py` (A7),
+`checks/check_logtest.py` (B1) and the gate `checks/coverage.py`, in
+`ins-labs/nokia-3-2-lineageos-23-vanilla-stripped` on branch `rule-enforcement`. Each definition
+names the check that reads it.
+
+### DEF-1 — Lane artefacts: names, formats, writer (serves A14)
+
+The stability evidence is four files in the lane's output directory. Every timestamp in them is
+**guest uptime in seconds** — the clock `boot_completed` is read on — never host wall clock and
+never epoch seconds. One lane uses one clock in all four.
+
+- `boot-completed.txt` — one line, `uptime=<seconds>`: the guest uptime at which
+  `sys.boot_completed` was first read as `1` (T-03). Written once by the host monitor that polls
+  the property, never rewritten; the gate reads the first line. This is the anchor the 900 s window
+  is placed against. **proposed (name)** — this file names no artefact for the anchor, and the gate
+  refuses a lane without one (`ANCHOR-MISSING`).
+- `ss-samples.txt` — one line per census sample, `<uptime> <pid>`: F-01's 2 s `pidof system_server`
+  census. `<pid>` is what the command printed, or nothing when it printed nothing, so a line with
+  the uptime alone is a sample that answered nothing rather than a missing sample; no third column
+  is read. Append-only, written by the guest census sampler. **settled** (F-01 names the file and
+  the line).
+- `focus-samples.txt` — one line per sample, `<uptime> <focus string>`: the untruncated focus line
+  F-04 archives (`FocusedWindows:` from `dumpsys input`, `topResumedActivity` from
+  `dumpsys activity activities`), with no `head` anywhere on the path. Append-only, written by the
+  guest focus probe. The raw dumps stay in their own files (W-08 `focus-window.txt`, the W-07
+  `archive()` pairs); this file is the one-line index the gate reads. **proposed (name)** — F-04
+  names the raw archive, not the index (`FOCUS-EVIDENCE-MISSING`).
+- `frames/index.txt` — one line per judged candidate frame, `<uptime> <file> [<sha256>]`: `<file>`
+  relative to the lane directory and the sha256 of the bytes as stored. Written by the host capture
+  step after the file is on disk, so the index never claims a frame the lane did not keep. The
+  frame files keep their own names (C-01 `frame.png`, C-04 `attempt-<n>.png`, W-08 `gate-frame.png`);
+  the index line is the contract. The gate judges each listed frame with `scripts/check-frame.py`
+  (C-06, C-07) and refuses to run without it (`JUDGE-MISSING`); it needs at least one frame in the
+  window that is a drawn page with no centred card, and fails on any frame that shows a card on a
+  drawn page. **proposed (name)** — this file names frames and no index (`FRAMES-MISSING`).
+
+Two census rules the gate reads and this file does not spell out:
+- the census starts **before** `boot_completed` is reached and runs to at least 900 s after it: a
+  window observed only from inside is a shorter window (`CENSUS-SHORT`);
+- a gap above 2 s between samples is **unobserved time**, named with both samples
+  (`PID-CENSUS-GAP`), never assumed to be continuity.
+
+One clock conflict resolved here rather than invented: the sketch in W-03 and §9.2 writes
+`$(date +%s)` as the first field. That is epoch seconds and cannot be placed against
+`boot_completed`; the first field is guest uptime (`/proc/uptime`, first field), which is what
+F-01's `"$up $pids"` already means. **settled** by F-01 and the gate.
+
+### DEF-2 — Focus sampling cadence (serves A14)
+
+Focus is sampled every **2 s**, the same cadence as the pid census, for the whole window.
+
+- The 60 s condition is the span between the first and last sample of an unbroken run of
+  Settings-focused samples, so a lane sampling every 2 s needs at least 31 samples in the streak. A
+  run breaks at the first sample that is not `com.android.settings` focused, or that carries one of
+  F-04's bad surfaces: `Application Not Responding`, `NotificationShade`, `FallbackHome`,
+  `UsbDebuggingActivity`.
+- The cadence is a rule, not a tolerance: three samples 30 s apart are not 60 continuous seconds.
+  The gate prints the allowance it used on every run; widening it (`--focus-max-gap-s`) is an
+  explicit act recorded with the lane, never a silent stretch.
+- **proposed (cadence)** — this file names 2 s only for the pid census and gives no cadence for
+  focus; the gate adopted the census cadence because a 60 s streak sampled every 30 s is three
+  points, not continuity.
+
+### DEF-3 — `config_sha` derivation (serves A7, A8)
+
+`config_sha` is the sha256 of the lane's config map in canonical JSON. Two lanes dispatching the
+same config must compute the same string, and a lane that changes one key must compute a different
+one: that is all §8's duplicate key and §7's one-variable rule need.
+
+Canonical form:
+
+```python
+import hashlib, json
+canonical = json.dumps(cfg, sort_keys=True, separators=(",", ":"), ensure_ascii=True)
+config_sha = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+```
+
+- `cfg` is a JSON object: string keys, scalar values, and a list only where this file names an
+  ordered list. One key per dispatch setting, named by its
+  dotted lower-case path (`qemu.mem_mb`, `guest.prop.ro.vndk.version`, `capture.size`,
+  `doom.boot_s`), value = the value actually dispatched.
+- **Included**: everything the dispatch fixes that can change what the guest does or what the
+  evidence means — image digest, harness commit and stage, QEMU machine/cpu/smp/mem/accel/devices/
+  hostfwd/VNC, guest rc lines and props, packages disabled, `settings put` keys, capture size, doom
+  timings, and the value of the lane's one variable.
+- **Excluded**: `ts`, `lane`, `run_id`, `owner`, `variable`, `parent_sha`, `artifact_sha256`,
+  `verdict`, runner label or instance, host paths, workflow run number, timestamps, and anything
+  outside the dispatch contract. `commit_sha` as a ledger column is excluded too: if it pins the
+  harness or the image, that pin belongs in the map as `harness.commit` or `image.commit`. A hash
+  over run identity makes every run unique and the duplicate rule dead.
+- **Types are part of the value**: integers as JSON integers (`8192`, not `"8192"`), booleans as
+  `true`/`false` (not `"on"`/`"off"`), strings otherwise, no floats (write an exact decimal
+  string); a list keeps its execution order. The same setting written as two JSON types is a
+  phantom config difference.
+- **Effective value, not default**: a key absent from the map is not a key at its default; record
+  what was dispatched.
+- A variant carries **the same key set** as its parent. The gate diffs the union of keys, so a key
+  present in one map and absent in the other is already a difference, and two such keys are
+  `LEDGER-DIFF-MULTI` before the variable is read.
+- **proposed (derivation)** — §8 makes `config_sha` the duplicate key and never defines it; without
+  this, a lane that miscomputes or varies it defeats duplicate detection and no check can close
+  that (`check_ledger_admit.py` prints the gap as a NOTE).
+
+### DEF-4 — The closed verdict set (serves A7, B13, C4)
+
+A ledger row's `verdict` is exactly one of these five, upper case, byte for byte:
+
+`PASS`, `FAIL`, `INFRA_FAIL`, `STALLED_PIPE`, `LOG_BRANCH_STALLED`
+
+- They are §15.3.3's `verdict.json` set, which is also B13's schema and C4's rule (one missed push
+  is `INFRA_FAIL` and halts only on the second consecutive).
+- Empty or absent is the one other permitted state: the row is proposed or still in flight.
+- The five are terminal: a row carrying one is recorded, and the same `config_sha` cannot be
+  proposed again. Anything else is not a verdict — the gate treats it as in flight, prints a NOTE
+  naming it, and refuses a duplicate against it, so an invented value never closes a row and never
+  reopens a lane.
+- **settled** (the five values are §15.3.3's own); what is new here is only that they are the
+  ledger row's closed set, which the gate already reads.
+
+### DEF-5 — Which row owns §5's fifth bullet
+
+§5's fifth bullet — "`check.py` line from feeding those same raw artifacts" — belongs to **A16**,
+not A14.
+
+- A16 already defines the unit verbatim: "Progress = same-artifact triple (run + pixel verdict
+  line + suite line, one hash); terminal states only", and W-12 names the suite line as its third
+  element. The fifth bullet is that element.
+- A14's text names four conditions and `check_stability_gate.py` reads exactly those four. Giving
+  the bullet to A14 would leave A14 with five conditions and its check with four, which is the
+  defined-but-not-enforced state D15 forbids.
+- **proposed (ownership)** — no row owns the bullet today. A16 gives it an owner without changing
+  A14's text or its check, and A16 stays UNENFORCED until a check reads the suite line from the
+  same artefact set. If Moos would rather have one gate row, the alternative is to extend A14's
+  text and the stability check together, which changes a landed check and A14's text hash: his
+  call, not a definition.
+
 ## Renewal rule (the radical part)
 
 This file is regenerated, not remembered: at every epoch gate, the verifier re-extracts rules
