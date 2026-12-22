@@ -1128,12 +1128,12 @@ Plan only — no fix, lane, or ROM execution until Muhammad says go. This sectio
 - **Rendered path is `RACE.md`, deliberately:** this is a migration of the existing race-era authority (`moos-labs/gsi-race` `RACE.md`, 305,701 B / 497 lines at `4b099395`), not a new authority. No `CONTEXT.md` fork is created; anything pointing at the old path keeps pointing at the authority.
 - **Per-section caps, never a whole-file cap** (a whole-file cap is already exceeded by the migrated file): the **standing-instructions** section is hard-capped at **150 lines / 16,384 bytes** — exceeding it = verifier FAIL, gate blocked until condensed; the **proven-steps journal** is **unbounded** in `context.jsonl` and rendered out in full (only proven supersedes proven, superseded in history footer), so history growth never forces deleting evidence. Caps apply per section in the render; the verifier checks the standing section only.
 - **Entry schema (exact):** `{"epoch":int,"step_id":str,"key":str,"claim":str,"evidence":{...},"result":"PASS"|"FAIL"|"INFO","claim_status":"proven"|"unproven","author":"moos"|"ins","action_ids":[str],"supersedes":int|null,"corrects":[str],"prev_sha256":"<64-hex of previous jsonl line, 64 zeros first>"}`. `epoch` = the step epoch the entry belongs to (§16.2). `key` is a stable dotted name (`stability.pid_churn`, `control.input_pixel`, `suite.frame_dialog`, …), never free text. `claim` is one sentence; `claim_status` is exact: `"proven"` only with resolvable evidence below, `"unproven"` for not-yet-proven claims. There is no prose "not yet proven" section — unproven state lives only as `claim_status:"unproven"` journal entries, rendered in their own section, and an unproven entry may never be cited by an announced action as authority. A later proven entry with same `key` supersedes it; an unproven entry on a proven key opens a dispute and never supersedes it.
-- **Evidence (exact, one of):** `{"kind":"file","commit":"<40-hex>","path":"<repo path>","line":int,"sha256_line":"<64-hex>"}` or `{"kind":"verdict","cycle":int,"verdict_path":"verdict/<run>/verdict.json","verdict":"PASS"|"FAIL"|"STALLED_PIPE"}`. No other evidence kind is accepted. The verifier re-reads the evidence itself (§16.4): `git show <commit>:<path>` line `line` must hash to `sha256_line`; the verdict file must exist, parse, carry the same `cycle`, and carry the claimed verdict. Evidence absent, unparseable, or mismatched = entry rejected, submission recorded as rejected, and if the entry was already relied on by an announced action, that action is TAINTED (§16.6).
+- **Evidence (exact, one of):** `{"kind":"file","commit":"<40-hex>","path":"<repo path>","line":int,"sha256_line":"<64-hex>"}` or `{"kind":"verdict","cycle":int,"verdict_path":"verdict/<run>/verdict.json","verdict":"PASS"|"FAIL"|"STALLED_PIPE"}`. No other evidence kind is accepted. The verifier re-reads the evidence itself (§16.4) after validating it: `commit` must match `^[0-9a-f]{40}$`, `path` must not start with `-` or contain a `..` component, and `verdict_path` must be a relative path under `verdict/` (no absolute path, no `..`); then `git show <commit>:<path>` line `line` must hash to `sha256_line`; the verdict file must exist, parse, carry the same `cycle`, and carry the claimed verdict. Evidence absent, unparseable, or mismatched = entry rejected, submission recorded as rejected, and if the entry was already relied on by an announced action, that action is TAINTED (§16.6).
 
 ### 16.2 Epoch-pinned reads
 
 - An **epoch** opens when a step starts and closes at its gate. At epoch open the log agent records `epoch_head = sha256(context.jsonl bytes)` and `epoch_lines = line count`. Every read inside the step is pinned to that **prefix by line count**, never by epoch filter: the pinned render is `render(entries[:epoch_lines])` and `epoch_head` is the sha256 of exactly those jsonl bytes. Entries appended during the step are tagged `epoch+1`, belong to the **next** epoch, and cannot change the pinned prefix — filtering `e.epoch <= ctx_epoch` is forbidden, because a same-epoch append would silently move the render under a running step. Context is therefore immutable inside a step — no mid-step "the context changed under me", no re-reading to chase a moving target.
-- Every announced action (§15.5 announce file) additionally carries `ctx_epoch`, `ctx_head`, `ctx_epoch_lines`, `ctx_key` (the key it relies on, for dispute partial-blocking), and the exact context lines it relies on as `ctx_lines:[{"line_no":int,"sha256_line":"<64-hex>"}]` where `line_no` is the 1-based line in the rendered `RACE.md` **of the pinned epoch** and `sha256_line` is the sha256 of that line's UTF-8 bytes without the trailing newline. The verifier re-renders the pinned prefix `entries[:ctx_epoch_lines]`, first checks `sha256(first ctx_epoch_lines jsonl lines) == ctx_head`, then checks each announced line byte-for-byte. `ctx_lines` must be non-empty, and every cited line must be a current proven claim line (`[PASS]` or `[INFO]` in Standing/Proven steps): citing a `[FAIL]`, `[unproven]`, or Superseded line as authority = FAIL. Stale epoch, wrong head, missing line, or hash mismatch = action forbidden; if already executed, protocol violation = FAIL, attempt halted, action TAINTED.
+- Every announced action (§15.5 announce file) additionally carries `ctx_epoch`, `ctx_head`, `ctx_epoch_lines`, `ctx_key` (the key it relies on, for dispute partial-blocking), and the exact context lines it relies on as `ctx_lines:[{"line_no":int,"sha256_line":"<64-hex>"}]` where `line_no` is the 1-based line in the rendered `RACE.md` **of the pinned epoch** and `sha256_line` is the sha256 of that line's UTF-8 bytes without the trailing newline. The verifier re-renders the pinned prefix `entries[:ctx_epoch_lines]`, first checks `sha256(first ctx_epoch_lines jsonl lines) == ctx_head`, then checks each announced line byte-for-byte. `ctx_lines` must be non-empty, and every cited line must be a current proven `[PASS]` claim line in Standing/Proven steps: citing a `[FAIL]`, `[INFO]`, `[unproven]`, or Superseded line as authority = FAIL (`INFO` is never citable). Stale epoch, wrong head, missing line, or hash mismatch = action forbidden; if already executed, protocol violation = FAIL, attempt halted, action TAINTED.
 - Authors submit their step's entries before the gate; the log agent appends them tagged `epoch+1`, renders the new `RACE.md` **once** (the single render for the next epoch; no further render until that epoch closes), and the next epoch opens on the new head with the new line count as its pin. A gate with zero submitted entries is allowed only if the step produced no new proven fact, and that fact itself is submitted as an `INFO` entry with verdict evidence — silence is not an update.
 
 ### 16.3 Contradiction, canary, probe
@@ -1151,7 +1151,7 @@ Plan only — no fix, lane, or ROM execution until Muhammad says go. This sectio
 
 ```python
 #!/usr/bin/env python3
-import hashlib, hmac, json, os, pathlib, subprocess, sys
+import hashlib, hmac, json, os, pathlib, re, subprocess, sys
 
 ROOT = pathlib.Path(os.environ.get("CTX_ROOT", "."))
 JSONL = ROOT / "context" / "context.jsonl"
@@ -1210,7 +1210,12 @@ def render(entries, upto_lines=None):
 def check_evidence(e):
     ev = e["evidence"]
     if ev.get("kind") == "file":
-        out = subprocess.run(["git", "show", f"{ev['commit']}:{ev['path']}"],
+        if not re.fullmatch(r"[0-9a-f]{40}", str(ev.get("commit", ""))):
+            return "evidence commit not 40-hex"
+        path = str(ev.get("path", ""))
+        if not path or path.startswith("-") or ".." in pathlib.PurePosixPath(path).parts:
+            return "evidence path invalid"
+        out = subprocess.run(["git", "show", f"{ev['commit']}:{path}"],
                              capture_output=True, cwd=ROOT)
         if out.returncode != 0: return "evidence commit/path absent"
         ls = out.stdout.decode(errors="replace").splitlines()
@@ -1219,7 +1224,10 @@ def check_evidence(e):
             return "evidence line hash mismatch"
         return None
     if ev.get("kind") == "verdict":
-        p = ROOT / ev["verdict_path"]
+        vp = pathlib.PurePosixPath(str(ev.get("verdict_path", "")))
+        if vp.is_absolute() or ".." in vp.parts or not vp.parts or vp.parts[0] != "verdict":
+            return "verdict_path outside verdict/"
+        p = ROOT / vp
         if not p.exists(): return "verdict file absent"
         v = json.loads(p.read_text())
         if v.get("cycle") != ev["cycle"]: return "verdict cycle mismatch"
@@ -1277,8 +1285,8 @@ def check_announce(ann, raw, entries):
             return "announced line hash mismatch"
         if sections[c["line_no"] - 1] not in ("## Standing instructions", "## Proven steps"):
             return "cited line is not a current proven claim (FAIL/unproven/superseded)"
-        if "[PASS]" not in line and "[INFO]" not in line:
-            return "cited line is not PASS/INFO authority"
+        if "[PASS]" not in line:
+            return "cited line is not PASS authority (INFO/FAIL not citable)"
     return None
 
 def check_canary(report, raw, entries):
