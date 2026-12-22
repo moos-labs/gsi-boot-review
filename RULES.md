@@ -114,6 +114,8 @@ Status meanings:
 | E10 | Secrets vault-only, never repo/chat; scoped tokens narrow, bootstrap full | UNENFORCED |
 | E11 | No fixed automated Slack replies; relay verbatim, Moos writes substance | UNENFORCED |
 | E12 | After 5+5, Moos+Ins discuss measurements and decide mode; Muhammad gets outcome | UNENFORCED |
+| E13 | Mutual permission (Muhammad order 2026-12-22): every step/action by Moos or Ins needs the other's permission first; permission granted only after reviewing the plan and confirming the step matches the plan and its order; no permission = no execution | UNENFORCED |
+| E14 | Mutual 30-minute check-ins (Muhammad order 2026-12-22): Moos and Ins each run a 30-min cron asking the other what they are doing now; any plan violation found is alerted to the other immediately | UNENFORCED |
 
 ## Definitions the checks read (added 2026-12-22; no rule above changes)
 
