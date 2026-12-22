@@ -23,22 +23,22 @@ kept raw with an off-topic flag, not an applicable plan. Ins browser
 answers in `plans/ins/`.
 
 ## Answered (browser)
-| File | Model | Size | One-line verdict |
-|---|---|---|---|
-| gemini-browser.md | Gemini (gemini.google.com) | ~15.7KB | evidence-graded ledger, single-variable matrix L0-L5, PID/pixel gates, TCG abandonment criteria |
-| grok-browser.md | Grok (grok.com) | ~16.7KB | ⚠ OFF-TOPIC: invented TECNO KG5 phone / voice agent / Magisk premise, unrelated to QEMU TCG GSI brief; raw record only, do not treat as applicable plan |
-| deepseek-browser.md | DeepSeek (chat.deepseek.com) | ~43.0KB | ⚠ OFF-TOPIC: invented Redmi 9 (lancelot) physical-device premise, unrelated to QEMU TCG GSI brief; sign-in completed by user takeover after earlier sign-in wall; raw record only, do not treat as applicable plan |
+| File | Model | Size | Coverage | One-line verdict |
+|---|---|---|---|---|
+| gemini-browser.md | Gemini (gemini.google.com) | ~15.7KB | no read claim | evidence-graded ledger, single-variable matrix L0-L5, PID/pixel gates, TCG abandonment criteria |
+| grok-browser.md | Grok (grok.com) | ~16.7KB | no read claim | ⚠ OFF-TOPIC: invented TECNO KG5 phone / voice agent / Magisk premise, unrelated to QEMU TCG GSI brief; raw record only, do not treat as applicable plan |
+| deepseek-browser.md | DeepSeek (chat.deepseek.com) | ~43.0KB | no read claim | ⚠ OFF-TOPIC: invented Redmi 9 (lancelot) physical-device premise, unrelated to QEMU TCG GSI brief; sign-in completed by user takeover after earlier sign-in wall; raw record only, do not treat as applicable plan |
 
 ## Answered (API)
-| File | Model | Size | One-line verdict |
-|---|---|---|---|
-| gemini-gemini-3.1-flash-lite.md | Gemini 3.1 Flash Lite | 3.7KB | cortex-a72 + virtio-gpu, low-RAM props, input-to-pixel <5s gate |
-| gemini-gemini-3-flash-preview.md | Gemini 3 Flash Preview | 3.1KB | dense gate-driven plan |
-| groq-openai-gpt-oss-120b.md | Groq gpt-oss-120b | 4.4KB | copy-ready commands, boot target ≤650s median |
-| cohere-command-a-03-2025.md | Cohere command-a-03-2025 | 6.4KB | layered architecture, evidence-graded |
-| cloudflare-llama-3.3-70b-fp8-fast.md | Workers AI Llama 3.3 70B | 4.8KB | workflow-first plan (some invented URLs, unverified) |
-| cloudflare-qwen2.5-coder-32b-instruct.md | Workers AI Qwen2.5-Coder 32B | 15.5KB | longest, most code-complete |
-| cloudflare-mistral-small-3.1-24b-instruct.md | Workers AI Mistral Small 3.1 24B | 8.2KB | full structured plan |
+| File | Model | Size | Coverage | One-line verdict |
+|---|---|---|---|---|
+| gemini-gemini-3.1-flash-lite.md | Gemini 3.1 Flash Lite | 3.7KB | no read claim | cortex-a72 + virtio-gpu, low-RAM props, input-to-pixel <5s gate |
+| gemini-gemini-3-flash-preview.md | Gemini 3 Flash Preview | 3.1KB | no read claim | dense gate-driven plan |
+| groq-openai-gpt-oss-120b.md | Groq gpt-oss-120b | 4.4KB | no read claim | copy-ready commands, boot target ≤650s median |
+| cohere-command-a-03-2025.md | Cohere command-a-03-2025 | 6.4KB | no read claim | layered architecture, evidence-graded |
+| cloudflare-llama-3.3-70b-fp8-fast.md | Workers AI Llama 3.3 70B | 4.8KB | no read claim | workflow-first plan (some invented URLs, unverified) |
+| cloudflare-qwen2.5-coder-32b-instruct.md | Workers AI Qwen2.5-Coder 32B | 15.5KB | no read claim | longest, most code-complete |
+| cloudflare-mistral-small-3.1-24b-instruct.md | Workers AI Mistral Small 3.1 24B | 8.2KB | no read claim | full structured plan |
 
 Helper cap note: Gemini/Groq/Cohere helpers cap output at 2048 tokens, so
 those files are truncated by the helper, not by the model. Cloudflare/OpenRouter
@@ -92,15 +92,15 @@ steps + tools + layers + settings + detailed code to a stable, fast version;
 Moos+Ins capabilities incl. parallel agents; context/test/log preservation;
 no drift/loops/waste; instant reading / immediate reactions.
 
-| File | Model | Size | Blob | RACE.md portion received |
-|---|---|---|---|---|
-| moos/round2-gemini-3.1-flash-lite.md | gemini-3.1-flash-lite | 5887 B | blob 68c87aee0d1f | RACE.md FULL text, all 305487 chars, no truncation |
-| moos/round2-gemini-3-flash-preview.md | gemini-3-flash-preview | 9099 B | blob 7404ec10dd2c | RACE.md FULL text, all 305487 chars, no truncation |
-| moos/round2-cohere-command-a-03-2025.md | command-a-03-2025 | 8579 B | blob 114aefb4d744 | RACE.md verbatim head chars 0..90000 + verbatim latest tail chars 215487..305487 of 305487 total; middle chars 90000..215487 omitted for context limits |
-| moos/round2-cloudflare-llama-3.3-70b.md | @cf/meta/llama-3.3-70b-instruct-fp8-fast | 7105 B | blob 6daea55f77b1 | RACE.md verbatim head chars 0..30000 + verbatim latest tail chars 275487..305487 of 305487 total; middle chars 30000..275487 omitted for context limits |
-| moos/round2-cloudflare-qwen2.5-coder-32b.md | @cf/qwen/qwen2.5-coder-32b-instruct | 10204 B | blob fac837ecedb2 | RACE.md verbatim head chars 0..30000 + verbatim latest tail chars 275487..305487 of 305487 total; middle chars 30000..275487 omitted for context limits |
-| moos/round2-cloudflare-mistral-small-3.1.md | @cf/mistralai/mistral-small-3.1-24b-instruct | 11974 B | blob cf5f3ef69066 | RACE.md verbatim head chars 0..30000 + verbatim latest tail chars 275487..305487 of 305487 total; middle chars 30000..275487 omitted for context limits |
-| moos/round2-groq-gpt-oss-120b.md | openai/gpt-oss-120b | 5476 B | blob 0aacaf284130 | RACE.md verbatim head chars 0..2500 + verbatim latest tail chars 302987..305487 of 305487 total; middle omitted — Groq free-tier TPM limit 8000 tokens/request (first attempt HTTP 413: requested 42600) forced this truncation |
+| File | Model | Size | Coverage | Blob | RACE.md portion received |
+|---|---|---|---|---|---|
+| moos/round2-gemini-3.1-flash-lite.md | gemini-3.1-flash-lite | 5887 B | full read | blob 68c87aee0d1f | RACE.md FULL text, all 305487 chars, no truncation |
+| moos/round2-gemini-3-flash-preview.md | gemini-3-flash-preview | 9099 B | full read | blob 7404ec10dd2c | RACE.md FULL text, all 305487 chars, no truncation |
+| moos/round2-cohere-command-a-03-2025.md | command-a-03-2025 | 8579 B | named omission | blob 114aefb4d744 | RACE.md verbatim head chars 0..90000 + verbatim latest tail chars 215487..305487 of 305487 total; middle chars 90000..215487 omitted for context limits |
+| moos/round2-cloudflare-llama-3.3-70b.md | @cf/meta/llama-3.3-70b-instruct-fp8-fast | 7105 B | named omission | blob 6daea55f77b1 | RACE.md verbatim head chars 0..30000 + verbatim latest tail chars 275487..305487 of 305487 total; middle chars 30000..275487 omitted for context limits |
+| moos/round2-cloudflare-qwen2.5-coder-32b.md | @cf/qwen/qwen2.5-coder-32b-instruct | 10204 B | named omission | blob fac837ecedb2 | RACE.md verbatim head chars 0..30000 + verbatim latest tail chars 275487..305487 of 305487 total; middle chars 30000..275487 omitted for context limits |
+| moos/round2-cloudflare-mistral-small-3.1.md | @cf/mistralai/mistral-small-3.1-24b-instruct | 11974 B | named omission | blob cf5f3ef69066 | RACE.md verbatim head chars 0..30000 + verbatim latest tail chars 275487..305487 of 305487 total; middle chars 30000..275487 omitted for context limits |
+| moos/round2-groq-gpt-oss-120b.md | openai/gpt-oss-120b | 5476 B | named omission | blob 0aacaf284130 | RACE.md verbatim head chars 0..2500 + verbatim latest tail chars 302987..305487 of 305487 total; middle omitted — Groq free-tier TPM limit 8000 tokens/request (first attempt HTTP 413: requested 42600) forced this truncation |
 
 Failures recorded honestly: Groq openai/gpt-oss-120b first attempt HTTP 413
 (free-tier TPM limit 8000 tokens/request; requested 42600) — retried once with a
@@ -112,11 +112,11 @@ unverified until tested on a lane.
 
 ### Round 2 — browser
 
-| File | Model | Route | Result |
-|---|---|---|---|
-| moos/round2-gemini-browser.md | Gemini | browser | ⚠ HONEST FAILURE, no plan: model could NOT access/read either repo (unindexed, no direct GitHub access), refused to invent. Not signed in; no password entered per owner rule. |
-| moos/round2-grok-browser.md | Grok | browser | ⚠ FABRICATED CITATIONS, ungrounded: claims read both repos in full but cites non-existent files (01-proven.md, 02-root-causes.md, 03-evidence.md, 04-failures.md, race2/RACE.md) and invents 'first stable UI run 29296532993' contradicting report (stability rejected). Kept raw for record. |
-| moos/round2-deepseek-browser.md | DeepSeek | browser | ⚠ PARTIAL READ: model states only README contents + top-level directory listings fetched, internal files (01-07, RACE.md, tests/, tools/) NOT read; plan grounded only in that, honestly labelled by the model. Kept verbatim. |
+| File | Model | Route | Coverage | Result |
+|---|---|---|---|---|
+| moos/round2-gemini-browser.md | Gemini | browser | no read claim | ⚠ HONEST FAILURE, no plan: model could NOT access/read either repo (unindexed, no direct GitHub access), refused to invent. Not signed in; no password entered per owner rule. |
+| moos/round2-grok-browser.md | Grok | browser | no read claim | ⚠ FABRICATED CITATIONS, ungrounded: claims read both repos in full but cites non-existent files (01-proven.md, 02-root-causes.md, 03-evidence.md, 04-failures.md, race2/RACE.md) and invents 'first stable UI run 29296532993' contradicting report (stability rejected). Kept raw for record. |
+| moos/round2-deepseek-browser.md | DeepSeek | browser | named omission | ⚠ PARTIAL READ: model states only README contents + top-level directory listings fetched, internal files (01-07, RACE.md, tests/, tools/) NOT read; plan grounded only in that, honestly labelled by the model. Kept verbatim. |
 
 
 ## Round 3 — highest free API models (2026-12-22, Moos side)
@@ -137,19 +137,19 @@ pid churn 5874→8857→11929, run 50829786045, ANR-dialog focus); flags in the
 table and in each file header. Claims in every file are model proposals,
 unverified until tested on a lane.
 
-| File | Model | Size | Blob | RACE.md portion received | Read verification |
-|---|---|---|---|---|---|
-| moos/round3-openrouter-glm-5.3-free.md | z-ai/glm-5.3:free (OpenRouter) | 44365 B | blob 2de2f379f45c | RACE.md FULL (305487 chars) | verified: frame+gear sha, pid churn, run id, ANR focus, citations |
-| moos/round3-openrouter-nemotron-3.5-super-vl-free.md | nvidia/nemotron-3.5-super-vl:free (OpenRouter) | 37338 B | blob 19889a8ac0b3 | RACE.md FULL | verified: frame+gear sha, pid churn, run id, ANR focus, citations |
-| moos/round3-gemini-3.8-flash.md | gemini-3.8-flash (Gemini API) | 39126 B | blob ea32e1123bc7 | RACE.md FULL | verified: frame sha, pid churn, run id, ANR focus, citations (gear sha not quoted) |
-| moos/round3-nvidia-nemotron-3.5-super-vl-120b.md | nvidia/nemotron-3.5-super-vl-120b-a12b (NVIDIA) | 39921 B | blob 0932e2f1cc28 | RACE.md head 45k + tail 45k, middle omitted | verified: frame+gear sha, pid churn, run id, ANR focus, citations |
-| moos/round3-cloudflare-gpt-oss-120b.md | @cf/openai/gpt-oss-120b (Workers AI) | 22436 B | blob 4ca2d46c2e9e | RACE.md head 40k + tail 40k, middle omitted | verified: frame sha, run id, citations (pid churn not quoted) |
-| moos/round3-groq-qwen3.8-27b.md | qwen/qwen3.8-27b (Groq) | 19304 B | blob 1c3d829de5a1 | RACE.md head 2.5k + tail 2.5k (ITPM limit), middle omitted | verified: frame sha, pid churn, run id, citations |
-| moos/round3-cohere-command-a-reasoning-08-2025.md | command-a-reasoning-08-2025 (Cohere) | 6401 B | blob e2524f061239 | RACE.md FULL | ⚠ short answer; citations present but no distinctive values quoted — read unverified |
-| moos/round3-cloudflare-llama-4-scout.md | @cf/meta/llama-4-scout-17b-16e-instruct (Workers AI) | 5577 B | blob 70afd5e4f859 | RACE.md head 40k + tail 40k, middle omitted | ⚠ no distinctive values or file citations — read unverified, generic |
-| moos/round3-kimi-browser.md | K2.8 Preview Max (Kimi browser; K3.1 Pro refused free capacity) | 81340 B | blob 165f465dc903 | both repo links, claims full read | verified: frame+gear sha, pid churn, run id, ANR focus, citations |
-| ChatGPT (browser, free) | `plans-moos-round3-chatgpt-browser.md` | condensed archive, honest partial read, full chat linked in file |
-| moos/round3-qwen-browser.md | Qwen4-Max Thinking (Qwen browser) | 77318 B | blob 7ce32e644f89 | both repo links; honest partial: gsi-race full, ~45 plan files skimmed; model states both repos downloaded in full at pinned commits | verified: frame sha, pid churn, run id, ANR focus, citations; full verbatim answer from chat export |
+| File | Model | Size | Coverage | Blob | RACE.md portion received | Read verification |
+|---|---|---|---|---|---|---|
+| moos/round3-openrouter-glm-5.3-free.md | z-ai/glm-5.3:free (OpenRouter) | 44365 B | no read claim | blob 2de2f379f45c | RACE.md FULL (305487 chars) | verified: frame+gear sha, pid churn, run id, ANR focus, citations |
+| moos/round3-openrouter-nemotron-3.5-super-vl-free.md | nvidia/nemotron-3.5-super-vl:free (OpenRouter) | 37338 B | no read claim | blob 19889a8ac0b3 | RACE.md FULL | verified: frame+gear sha, pid churn, run id, ANR focus, citations |
+| moos/round3-gemini-3.8-flash.md | gemini-3.8-flash (Gemini API) | 39126 B | no read claim | blob ea32e1123bc7 | RACE.md FULL | verified: frame sha, pid churn, run id, ANR focus, citations (gear sha not quoted) |
+| moos/round3-nvidia-nemotron-3.5-super-vl-120b.md | nvidia/nemotron-3.5-super-vl-120b-a12b (NVIDIA) | 39921 B | no read claim | blob 0932e2f1cc28 | RACE.md head 45k + tail 45k, middle omitted | verified: frame+gear sha, pid churn, run id, ANR focus, citations |
+| moos/round3-cloudflare-gpt-oss-120b.md | @cf/openai/gpt-oss-120b (Workers AI) | 22436 B | no read claim | blob 4ca2d46c2e9e | RACE.md head 40k + tail 40k, middle omitted | verified: frame sha, run id, citations (pid churn not quoted) |
+| moos/round3-groq-qwen3.8-27b.md | qwen/qwen3.8-27b (Groq) | 19304 B | no read claim | blob 1c3d829de5a1 | RACE.md head 2.5k + tail 2.5k (ITPM limit), middle omitted | verified: frame sha, pid churn, run id, citations |
+| moos/round3-cohere-command-a-reasoning-08-2025.md | command-a-reasoning-08-2025 (Cohere) | 6401 B | no read claim | blob e2524f061239 | RACE.md FULL | ⚠ short answer; citations present but no distinctive values quoted — read unverified |
+| moos/round3-cloudflare-llama-4-scout.md | @cf/meta/llama-4-scout-17b-16e-instruct (Workers AI) | 5577 B | no read claim | blob 70afd5e4f859 | RACE.md head 40k + tail 40k, middle omitted | ⚠ no distinctive values or file citations — read unverified, generic |
+| moos/round3-kimi-browser.md | K2.8 Preview High (Kimi browser; recorded in file header as "K2.8 Preview Max" — see naming note below; K3.1 Pro refused free capacity) | 81340 B | full read | blob 165f465dc903 | both repo links, claims full read | verified: frame+gear sha, pid churn, run id, ANR focus, citations |
+| moos/round3-chatgpt-browser.md | ChatGPT (browser, free; model not displayed) | 1820 B | named omission | — | both repo links; root docs + 01-07 + RACE.md read, nested tests/tools/evidence dirs not inspected | condensed archive, not verbatim; full chat linked in file |
+| moos/round3-qwen-browser.md | Qwen browser, Thinking mode (recorded in file header as "Qwen4-Max" — see naming note below) | 77318 B | partial disclosed | blob 7ce32e644f89 | both repo links; honest partial: gsi-race full, ~45 plan files skimmed; model states both repos downloaded in full at pinned commits | verified: frame sha, pid churn, run id, ANR focus, citations; full verbatim answer from chat export |
 
 Failures recorded honestly (top models retried, fallbacks taken in order):
 - OpenRouter (14 free models listed; top 3 attempted): nvidia/nemotron-3-ultra-550b-a55b:free HTTP 404 (provider function not found); prime-intellect/intellect-4:free HTTP 429 upstream rate-limited (twice, incl. retry); google/gemma-4-31b-it:free HTTP 429. Answered: glm-5.3:free, nemotron-3.5-super-vl:free.
@@ -159,37 +159,64 @@ Failures recorded honestly (top models retried, fallbacks taken in order):
 - Cohere: command-a-reasoning-08-2025 answered on full RACE.md but short and without distinctive values — flagged unverified.
 - NVIDIA: nvidia/nemotron-3-ultra-550b-a55b HTTP 404 function not found (full and head+tail); moonshotai/kimi-k3.1-pro and z-ai/glm-5.3-flash read timeouts at 240s. Answered: nvidia/nemotron-3.5-super-vl-120b-a12b.
 
+> **Model naming correction (2026-12-22):** Ins checked the live menus:
+> Qwen's live menu shows **Qwen3.7-Plus / Qwen3.8-Max** only — there is
+> no "Qwen4-Max" UI label, so the "Qwen4-Max Thinking" recorded in
+> `plans-moos-round3-qwen-browser.md`'s header is not a UI label and the
+> exact Qwen model behind that answer is unconfirmed. Kimi's UI shows
+> **"K2.8 Preview High"**, not "Max", so "K2.8 Preview Max" in
+> `plans-moos-round3-kimi-browser.md`'s header is likewise a recording
+> discrepancy. Files are not renamed; the answers and their read
+> verification stand, only the model-name labels are corrected here.
+>
+> **Coverage column:** `full read` = file header/content states the full
+> text/bundle was received or both repos read in full; `named omission` =
+> specific omitted ranges/files are named in the header; `partial
+> disclosed` = partial/sampled/truncated coverage disclosed without a
+> complete omission list; `no read claim` = header makes no supported
+> repo-read claim (brief-only, failure record, or disproven claim).
+
+> **Stricter coverage test (Ins proposal, applied conservatively):** a
+> positive coverage label now requires token arithmetic for pasted text,
+> file probes for links/archive routes, or header evidence for API
+> routes; otherwise the label is `no read claim`. Round-3 API rows were
+> downgraded to `no read claim` under this test (their headers state the
+> portion pasted but carry no usage/token arithmetic) — this does not
+> retract the portion/verification columns, only the coverage label.
+> **Probe verification pending:** Ins will generate a probe set to
+> re-test read claims; labels will be revised from probe results.
+
 ## Round 3 addendum + Retry round (2026-12-22)
 
 Per Muhammad (2026-12-22 01:50 EET): root-only placement, zip/core bundles as feed, compare against the prior file and keep useful only.
 
 ### Round 3 addendum
 
-| File | Model | Verdict |
-|---|---|---|
-| `plans-moos-round3-zai-browser.md` | GLM-5.4 Max (browser) | 175262 B; verified; honest partial — sampled plans |
+| File | Model | Coverage | Verdict |
+|---|---|---|---|
+| `plans-moos-round3-zai-browser.md` | GLM-5.4 Max (browser) | partial disclosed | 175262 B; verified; honest partial — sampled plans |
 
 ### Retry round
 
-| File | Model | Verdict |
-|---|---|---|
-| `plans-moos-retry-cohere-command-a-03-2025.md` | command-a-03-2025 (Cohere) | 15013 B; full bundle; verified; improved |
-| `plans-moos-retry-cohere-command-a-reasoning-08-2025.md` | command-a-reasoning-08-2025 (Cohere) | 8731 B; full bundle; weak; no improvement |
-| `plans-moos-retry-cloudflare-llama-4-scout.md` | llama-4-scout (Cloudflare Workers AI) | 7067 B; read proven; plan weak |
-| `plans-moos-retry-cloudflare-gpt-oss-120b.md` | gpt-oss-120b (Cloudflare Workers AI) | 33606 B; strongest of the group; truncates |
-| `plans-moos-retry-cloudflare-mistral-small-3.1.md` | mistral-small-3.1 (Cloudflare Workers AI) | 18572 B; read proven |
-| `plans-moos-retry-cloudflare-llama-3.3-70b.md` | llama-3.3-70b (Cloudflare Workers AI) | 1706 B; failure record — 429 quota; retry pending next UTC day |
-| `plans-moos-retry-cloudflare-qwen2.5-coder-32b.md` | qwen2.5-coder-32b (Cloudflare Workers AI) | 1696 B; failure record — 429 quota; retry pending next UTC day |
-| `plans-moos-retry-groq-qwen3.8-27b.md` | qwen3.8-27b (Groq) | 63082 B; 87% fed; partial plan; old kept |
-| `plans-moos-retry-groq-gpt-oss-120b.md` | gpt-oss-120b (Groq) | 128720 B; 100% extraction, no synthesis; TPD notes kept |
-| `plans-moos-retry-nvidia-nemotron-3.5-super-vl-120b-a12b.md` | nemotron-3.5-super-vl-120b-a12b (NVIDIA) | 54628 B; reasoning-only, not a plan |
-| `plans-moos-retry-gemini-gemini-3.1-flash-lite.md` | gemini-3.1-flash-lite (Gemini) | 6525 B; weak; no improvement |
-| `plans-moos-retry-gemini-gemini-3-flash-preview.md` | gemini-3-flash-preview (Gemini) | 15722 B; improved |
-| `plans-moos-retry-gemini-browser.md` | Gemini (browser) | 21972 B; keep — supersedes prior |
-| `plans-moos-retry-copilot-browser.md` | Copilot (browser) | 13784 B; preliminary partial; Copilot dropped per Muhammad |
-| `plans-moos-retry-poe-claude-browser.md` | Claude via Poe (browser) | 549 B; honest failure — points exhausted; parked |
-| `plans-moos-retry-grok-browser.md` | Grok (browser) | 82381 B; keep — supersedes fabricated prior; RACE indexed partial |
-| `plans-moos-retry-deepseek-browser.md` | DeepSeek (browser) | 57574 B; keep — supersedes prior; 22 chunks, full feed; PDF extraction limits |
+| File | Model | Coverage | Verdict |
+|---|---|---|---|
+| `plans-moos-retry-cohere-command-a-03-2025.md` | command-a-03-2025 (Cohere) | full read | 15013 B; full bundle; verified; improved |
+| `plans-moos-retry-cohere-command-a-reasoning-08-2025.md` | command-a-reasoning-08-2025 (Cohere) | full read | 8731 B; full bundle; weak; no improvement |
+| `plans-moos-retry-cloudflare-llama-4-scout.md` | llama-4-scout (Cloudflare Workers AI) | named omission | 7067 B; read proven; plan weak |
+| `plans-moos-retry-cloudflare-gpt-oss-120b.md` | gpt-oss-120b (Cloudflare Workers AI) | named omission | 33606 B; strongest of the group; truncates |
+| `plans-moos-retry-cloudflare-mistral-small-3.1.md` | mistral-small-3.1 (Cloudflare Workers AI) | named omission | 18572 B; read proven |
+| `plans-moos-retry-cloudflare-llama-3.3-70b.md` | llama-3.3-70b (Cloudflare Workers AI) | no read claim | 1706 B; failure record — 429 quota; retry pending next UTC day |
+| `plans-moos-retry-cloudflare-qwen2.5-coder-32b.md` | qwen2.5-coder-32b (Cloudflare Workers AI) | no read claim | 1696 B; failure record — 429 quota; retry pending next UTC day |
+| `plans-moos-retry-groq-qwen3.8-27b.md` | qwen3.8-27b (Groq) | named omission | 63082 B; 87% fed; partial plan; old kept |
+| `plans-moos-retry-groq-gpt-oss-120b.md` | gpt-oss-120b (Groq) | full read | 128720 B; 100% extraction, no synthesis; TPD notes kept |
+| `plans-moos-retry-nvidia-nemotron-3.5-super-vl-120b-a12b.md` | nemotron-3.5-super-vl-120b-a12b (NVIDIA) | full read | 54628 B; reasoning-only, not a plan |
+| `plans-moos-retry-gemini-gemini-3.1-flash-lite.md` | gemini-3.1-flash-lite (Gemini) | full read | 6525 B; weak; no improvement |
+| `plans-moos-retry-gemini-gemini-3-flash-preview.md` | gemini-3-flash-preview (Gemini) | full read | 15722 B; improved |
+| `plans-moos-retry-gemini-browser.md` | Gemini (browser) | named omission | 21972 B; keep — supersedes prior |
+| `plans-moos-retry-copilot-browser.md` | Copilot (browser) | partial disclosed | 13784 B; preliminary partial; Copilot dropped per Muhammad |
+| `plans-moos-retry-poe-claude-browser.md` | Claude via Poe (browser) | no read claim | 549 B; honest failure — points exhausted; parked |
+| `plans-moos-retry-grok-browser.md` | Grok (browser) | named omission | 82381 B; keep — supersedes fabricated prior; RACE indexed partial |
+| `plans-moos-retry-deepseek-browser.md` | DeepSeek (browser) | full read | 57574 B; keep — supersedes prior; 22 chunks, full feed; PDF extraction limits |
 
 No file:
 - NVIDIA kimi/glm: disconnect. OpenRouter intellect/gemma: 429.
