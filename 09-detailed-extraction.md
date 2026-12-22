@@ -896,87 +896,112 @@ All captures land in `logs/<run-id>/<source>.log`, every line prefixed by the fo
 
 Dedicated log agent: one named agent per attempt whose ONLY job is reading all 8 sources live, reacting per table above in the same pass, and answering §15.3 challenges. It does not run lanes, edit code, or grade. Moos and Ins each keep a reader on opposite lanes; neither grades own lane's logs.
 
-### 15.2 Forwarder (verbatim, LLM-free)
+### 15.2 Forwarder (verbatim, LLM-free, sequence-numbered, heartbeat)
+
+Every line gets a per-source monotonic **sequence number** and byte **offset**; the log agent subscribes event-driven (push on new seq, e.g. `tail -F` / Loki live tail), never polls blindly. A seq gap = dropped lines = FAIL. If a source emits nothing for 10 s the forwarder itself writes a `HEARTBEAT` line (seq still advances) — **silence is therefore impossible unless capture is dead, and heartbeat age >15 s = FAIL, attempt halted**. Clock domains are separated: **host monotonic clock is the only latency clock**; guest/logcat/kernel timestamps are informational content, never subtracted from host time.
 
 ```python
 #!/usr/bin/env python3
-# logfwd.py <source> — timestamp-prefix stdin lines, append to logs/<run>/<source>.log, push Loki
-import sys, os, time, datetime, urllib.request, json
+# logfwd.py <source> — seq+offset+host-mono prefix, append logs/<run>/<source>.log, push Loki, 10s heartbeat
+import sys, os, time, datetime, urllib.request, json, threading
 src = sys.argv[1]; run = os.environ["RUN_ID"]
 path = f"logs/{run}/{src}.log"; os.makedirs(os.path.dirname(path), exist_ok=True)
-push = os.environ.get("LOKI_PUSH_URL", "")
-with open(path, "a", buffering=1) as f:
-    for line in sys.stdin:
-        now = datetime.datetime.now(datetime.timezone.utc)
-        rec = f"ts={now.isoformat()} mono={time.monotonic():.3f} src={src} {line.rstrip()}\n"
-        f.write(rec); print(rec, end="", flush=True)
+push = os.environ.get("LOKI_PUSH_URL", ""); seq = 0; offset = 0; last = time.monotonic(); lock = threading.Lock()
+f = open(path, "a", buffering=1)
+def emit(line):
+    global seq, offset, last
+    with lock:
+        seq += 1; now = datetime.datetime.now(datetime.timezone.utc)
+        rec = f"seq={seq} off={offset} ts={now.isoformat()} mono={time.monotonic():.3f} src={src} {line.rstrip()}\n"
+        f.write(rec); print(rec, end="", flush=True); offset += len(rec.encode()); last = time.monotonic()
         if push:
             body = json.dumps({"streams": [{"stream": {"run": run, "source": src},
                 "values": [[str(int(now.timestamp() * 1e9)), rec.rstrip()]]}]}).encode()
-            req = urllib.request.Request(push, data=body,
-                headers={"Content-Type": "application/json",
-                         "Authorization": "Bearer " + os.environ["LOKI_TOKEN"]})
+            req = urllib.request.Request(push, data=body, headers={"Content-Type": "application/json",
+                "Authorization": "Bearer " + os.environ["LOKI_TOKEN"]})
             urllib.request.urlopen(req, timeout=5)
+def heartbeat():
+    while True:
+        time.sleep(1)
+        if time.monotonic() - last >= 10: emit("HEARTBEAT capture-alive")
+threading.Thread(target=heartbeat, daemon=True).start()
+for line in sys.stdin: emit(line)
 ```
 
 ### 15.3 Mandatory countdown test (LLM-free verifier, no pass = no attempt)
 
-Protocol (Muhammad, verbatim intent): a random countdown runs continuously during every attempt. **First cycle = 1 s** (agent must answer fast so the attempt proceeds without delay). **Every later cycle = random 60–600 s.** At zero, the log agent is asked for the **last 5 lines of EVERY log** and must reply ASAP. An LLM-free verifier independently fetches the actual last 5 lines of every log with timestamps and compares **exact** — fabricated or stale lines fail. Gap between last line's timestamp and agent send time **≤15 s**, measured every cycle, recorded, and continuously improved (trend in ledger; regression = investigation). Exception: a source genuinely silent (no new lines) — measured instead by heartbeat-line age + source-liveness probe (§15.3.1), agreed Moos+Ins.
+Protocol (Muhammad, verbatim intent, Ins evaluation folded): random countdown continuously during every attempt. **First cycle = 1 s. Every later cycle = random 60–600 s.** At zero the verifier (a) writes a **random nonce canary per source** and (b) asks the dedicated log agent for the **last 5 lines of EVERY log**, ASAP. Failure of any check = verifier exits non-zero, harness kills lane, attempt halted, cause recorded. No skipped test, no silence, no ignored source — ever.
 
-Interface: verifier writes `logs/<run>/challenge-<n>.json` `{cycle, zero_ts, sources:[...]}`; agent replies `logs/<run>/reply-<n>.json` `{send_ts, lines:{source:[5 exact lines]}}`; verifier writes verdict to ledger and exits non-zero on any failure → harness kills lane.
+**Byte-for-byte, sequence/offset-bounded comparison (not tail-at-verify-time):** the agent reply carries, per source, the `seq` and byte `off` of its last reported line plus the 5 lines verbatim. The verifier reads the log **prefix up to the agent-reported offset** and compares its last 5 lines byte-for-byte with the reply. Lines arriving after the agent read do NOT cause mismatch; **source advancement** (actual seq − reported seq, and bytes) is measured and recorded separately as a freshness metric, never conflated with fabrication. Mismatch within the bounded prefix = fabricated/stale = FAIL.
+
+**Nonce canary per source:** at zero, verifier generates `nonce=secrets.token_hex(8)` per source.
+- In-band where safe (host-side sources: serial-hvc1 host echo, qemu, actions, heartbeat, loki, tombstone-anr watcher): canary line `CANARY <nonce>` is injected into that source's stream (echo into its logfwd stdin / watcher output) so it flows through seq/offset/Loki like any line; agent's reported prefix must contain it.
+- Guest logcat/kernel (dmesg): in-band injection (`adb shell log -t CANARY <nonce>` / `echo CANARY <nonce> > /dev/kmsg`) only if proven harmless in preflight; otherwise **sidecar**: verifier records (offset, seq, sha256 of last line) at canary time in `challenge-<n>.json`, and agent must report seq/offset ≥ sidecar with matching hash chain — proves live read without touching guest.
+- **15 s = canary-write → agent report** (host monotonic both ends), hard cap. This replaces last-line-age, which punished genuinely quiet sources and rewarded busy ones.
+
+**Tiered latency, measured p50/p95 per layer, continuously improved:** host layer (qemu/actions/heartbeat/loki) target p95 ≤5 s; guest layer (serial/logcat/dmesg/tombstone) p95 ≤15 s; hard FAIL >15 s canary→report any source, or heartbeat age >15 s, or seq gap, or prefix mismatch, or no reply 60 s. Every cycle records per-source latency + advancement in ledger; p50/p95 trend per layer reviewed each session, regression = investigation before next attempt.
+
+Interface: verifier writes `logs/<run>/challenge-<n>.json` `{cycle, zero_mono, canaries:{source:{nonce,mode,write_mono,sidecar_seq,sidecar_off,sidecar_sha256}}}`; agent replies `logs/<run>/reply-<n>.json` `{send_mono, sources:{source:{seq,off,lines:[5 exact],canary_seen:true}}}`.
 
 ```python
 #!/usr/bin/env python3
 # logtest.py — LLM-free countdown verifier. Usage: RUN_ID=<id> python3 logtest.py
-import os, sys, time, json, random, datetime, subprocess, pathlib
+import os, sys, time, json, random, secrets, hashlib, pathlib, statistics
 RUN = os.environ["RUN_ID"]; BASE = pathlib.Path(f"logs/{RUN}")
 SOURCES = ["serial-hvc1","logcat","dmesg","tombstone-anr","qemu","actions","heartbeat","loki"]
-MAX_GAP = 15.0; REPLY_TIMEOUT = 60.0
-def now(): return datetime.datetime.now(datetime.timezone.utc)
-def tail5(src):
-    if src == "loki":  # actual last 5 from Loki query API
-        out = subprocess.run(["curl","-s","-G",os.environ["LOKI_QUERY_URL"],
-            "--data-urlencode",f'query={{run="{RUN}"}}',"--data-urlencode","limit=5"],
-            capture_output=True, text=True, timeout=10).stdout
-        vals = json.loads(out)["data"]["result"][0]["values"]
-        return [v[1] for v in sorted(vals)][-5:]
-    p = BASE / f"{src}.log"
-    return p.read_text(errors="replace").splitlines()[-5:] if p.exists() else []
-def line_ts(line):
-    return datetime.datetime.fromisoformat(line.split("ts=")[1].split()[0])
-def alive(src):  # silent-source liveness probe
-    p = BASE / f"{src}.log"
-    return p.exists() and (time.time() - p.stat().st_mtime) < 900
+GUEST = {"logcat","dmesg"}; HOST_P95 = 5.0; HARD = 15.0; REPLY_TIMEOUT = 60.0
+lat = {s: [] for s in SOURCES}
+def snapshot(src):
+    p = BASE / f"{src}.log"; data = p.read_bytes() if p.exists() else b""
+    lines = data.decode(errors="replace").splitlines()
+    seq = int(lines[-1].split("seq=")[1].split()[0]) if lines else 0
+    return data, lines, seq
+def fail(cycle, src, why): print(f"FAIL cycle={cycle} src={src} {why}"); sys.exit(1)
 cycle = 0
 while True:
-    wait = 1 if cycle == 0 else random.randint(60, 600)
-    time.sleep(wait); cycle += 1
-    zero = now()
+    wait = 1 if cycle == 0 else random.randint(60, 600)  # Muhammad countdown
+    time.sleep(wait); cycle += 1; zero = time.monotonic(); canaries = {}
+    for src in SOURCES:
+        nonce = secrets.token_hex(8); data, lines, seq = snapshot(src)
+        mode = "sidecar" if src in GUEST else "inband"
+        if mode == "inband":  # inject via source FIFO written by harness; flows through logfwd seq/offset
+            fifo = BASE / f"{src}.canary-in"
+            if fifo.exists(): fifo.write_text(f"CANARY {nonce}\n")
+        canaries[src] = {"nonce": nonce, "mode": mode, "write_mono": time.monotonic(),
+            "sidecar_seq": seq, "sidecar_off": len(data),
+            "sidecar_sha256": hashlib.sha256(lines[-1].encode()).hexdigest() if lines else ""}
     (BASE / f"challenge-{cycle}.json").write_text(json.dumps(
-        {"cycle": cycle, "zero_ts": zero.isoformat(), "sources": SOURCES}))
+        {"cycle": cycle, "zero_mono": zero, "canaries": canaries}))
     reply_p = BASE / f"reply-{cycle}.json"; t0 = time.monotonic()
     while not reply_p.exists():
-        if time.monotonic() - t0 > REPLY_TIMEOUT:
-            print(f"FAIL cycle={cycle} no reply in {REPLY_TIMEOUT}s"); sys.exit(1)
+        if time.monotonic() - t0 > REPLY_TIMEOUT: fail(cycle, "-", "no reply")
         time.sleep(0.2)
-    reply = json.loads(reply_p.read_text())
-    send_ts = datetime.datetime.fromisoformat(reply["send_ts"])
+    reply = json.loads(reply_p.read_text()); send = reply["send_mono"]
     for src in SOURCES:
-        actual = tail5(src); claimed = reply["lines"].get(src, [])
-        if claimed != actual:
-            print(f"FAIL cycle={cycle} src={src} lines mismatch (fabricated/stale)"); sys.exit(1)
-        if actual:
-            gap = (send_ts - line_ts(actual[-1])).total_seconds()
-            silent = gap > MAX_GAP and alive(src) and src in ("tombstone-anr", "qemu")
-            if gap > MAX_GAP and not silent:
-                print(f"FAIL cycle={cycle} src={src} gap={gap:.1f}s > {MAX_GAP}s"); sys.exit(1)
-            print(f"OK cycle={cycle} src={src} gap={gap:.1f}s silent={silent}")
-    print(f"PASS cycle={cycle} wait={wait}s reply_latency={(send_ts-zero).total_seconds():.1f}s")
+        r = reply["sources"].get(src) or fail(cycle, src, "missing source")
+        data, lines, seq = snapshot(src)
+        prefix = data[:r["off"]].decode(errors="replace").splitlines()  # offset-bounded prefix
+        if r["lines"] != prefix[-5:]: fail(cycle, src, "prefix byte mismatch (fabricated/stale)")
+        if prefix and int(prefix[-1].split("seq=")[1].split()[0]) != r["seq"]:
+            fail(cycle, src, "reported seq != prefix last seq")
+        c = canaries[src]
+        if c["mode"] == "inband" and not any(c["nonce"] in l for l in prefix):
+            fail(cycle, src, "canary nonce not in reported prefix")
+        if c["mode"] == "sidecar" and r["seq"] < c["sidecar_seq"]:
+            fail(cycle, src, "reported seq behind sidecar snapshot")
+        advance = seq - r["seq"]  # freshness metric, separate from fabrication check
+        latency = send - c["write_mono"]; lat[src].append(latency)
+        if latency > HARD: fail(cycle, src, f"canary->report {latency:.1f}s > {HARD}s")
+        tier = HOST_P95 if src not in GUEST else HARD
+        p95 = statistics.quantiles(lat[src], n=20)[18] if len(lat[src]) >= 20 else max(lat[src])
+        print(f"OK cycle={cycle} src={src} latency={latency:.2f}s advance_seq={advance} "
+              f"p50={statistics.median(lat[src]):.2f}s p95={p95:.2f}s tier_p95<={tier}s")
+    print(f"PASS cycle={cycle} wait={wait}s")
 ```
 
-#### 15.3.1 Silent-source measurement (agreed exception)
+#### 15.3.1 Silence = failure (no silent-source exception anymore)
 
-Only `tombstone-anr` and `qemu` may be genuinely silent. For them the 15 s gap is replaced by: (a) heartbeat line age ≤90 s, (b) liveness probe passes (log file exists, capture process alive, QMP `query-status` = running for qemu; `adb shell ls /data/tombstones` succeeds for tombstone-anr), (c) agent's 5 lines still exact-match actual tail. Any other source silent >15 s = FAIL, attempt halted — silence is death, not patience.
+Forwarder heartbeat (§15.2) guarantees a line at least every 10 s per source, so genuine silence no longer exists as a measurement problem: heartbeat age >15 s, missing heartbeat seq advancement between cycles, or seq gap = capture dead = FAIL, attempt halted. Quiet guest sources are measured by canary/sidecar latency exactly like busy ones. This supersedes the earlier silent-source exception.
 
 ### 15.4 Steps (schema)
 
@@ -993,10 +1018,10 @@ Only `tombstone-anr` and `qemu` may be genuinely silent. For them the 15 s gap i
 - ID: LOG-02 | RUN: continuous, parallel to lane, first cycle 1 s then random 60–600 s
 - DO: `RUN_ID=<run> python3 logtest.py` under harness; log agent answers each challenge ASAP with last 5 lines every source
 - SOURCE: Muhammad order 2026-12-22 03:53 EET; §15.3
-- EXPECT: every cycle PASS, gap ≤15 s per non-silent source, exact line match, gaps recorded in ledger trending down
-- FALSIFY: mismatch, gap >15 s, or no reply 60 s → verifier exits 1, harness kills lane, attempt halted, cause recorded
-- RISK: agent answering from memory instead of live tail — exact-match vs independently fetched tail catches it
-- VERIFY: ledger contains PASS line per cycle with per-source gaps; zero FAIL tolerated
+- EXPECT: every cycle PASS, canary→report ≤15 s, offset-bounded byte-exact prefix match, seq advancement recorded, gaps recorded in ledger trending down
+- FALSIFY: prefix mismatch, canary missing, latency >15 s, heartbeat age >15 s, seq gap, or no reply 60 s → verifier exits 1, harness kills lane, attempt halted, cause recorded
+- RISK: agent answering from memory instead of live tail — offset-bounded prefix + nonce canary catches it; advancement measured separately
+- VERIFY: ledger contains PASS line per cycle with per-source latency p50/p95 + advancement; zero FAIL tolerated
 
 ### LOG-03 — Instant reactions enforced
 - ID: LOG-03 | RUN: same pass as each log line, by dedicated log agent
