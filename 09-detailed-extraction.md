@@ -1142,7 +1142,7 @@ Plan only — no fix, lane, or ROM execution until Muhammad says go. This sectio
 - **Dispute exempt from timeout; gate blocked until Muhammad rules:** a disputed key is **exempt from the §16.7 5-minute timeout** — no self-merge, self-resolution, or gate pass on that key by timeout, ever. The gate item depending on the disputed key stays **blocked until Muhammad rules** on the dispute; Moos presents both claims with their evidence and records Muhammad's ruling verbatim. Unrelated keys/steps/lanes proceed (partial blocking above). Until the ruling lands, the disputed key renders under Unproven and any action citing it is forbidden.
 - **Resolver narrowed:** after Muhammad rules, Moos records the resolution only after both authors have submitted evidence-bearing entries for the disputed key, and may only **pick the claim Muhammad ruled for, verbatim** — introducing a third claim, editing either claim, or resolving on assertion without resolvable evidence = protocol violation. Resolution is a `dispute.<key>` entry with `result:"PASS"` whose claim byte-equals the winning claim, `supersedes` the losing `appended_seq`, and `corrects` every action that cited the loser (§16.6). The verifier rejects a resolver claim matching neither side.
 - **Withdraw narrowed:** an author may withdraw **only their own** entry, only before its gate, via a superseding entry (`withdraws:<appended_seq>`, same author, evidence cited). Withdrawing the other author's entry, withdrawing after the gate, or withdrawing an entry already cited by an announced action without `corrects` naming those actions = FAIL. Withdrawal closes the dispute only if no contradiction remains.
-- **Canary per epoch:** `canary = eligible[HMAC_SHA256(key=CTX_CANARY_KEY, msg=epoch_head) mod len(eligible)]` (key from vault env, never in repo), where `eligible` is **only claim lines** (lines starting `- \``) of the pinned render, each with its real 1-based `line_no`. Headings, blanks, and section titles are never eligible — indexing all rendered lines lands on a heading most of the time and proves nothing. Zero eligible lines = FAIL, epoch may not open. At epoch open each of Moos, Ins, and the log agent must report that line verbatim with its line number before their first action of the epoch. Wrong/missing canary report = that author may not act in the epoch; acting anyway = protocol violation, FAIL, halt. The canary proves reading the current render, not a cached one, because the head changes every epoch.
+- **Canary per epoch:** `canary = eligible[HMAC_SHA256(key=CTX_CANARY_KEY, msg=epoch_head) mod len(eligible)]` (key from vault env, never in repo), where `eligible` is **only claim lines** (lines starting `- \``) in the **Standing instructions and Proven steps sections** of the pinned render, each with its real 1-based `line_no`. Headings, blanks, section titles, and claim lines under Unproven or Superseded are never eligible — indexing all rendered lines lands on a heading most of the time and proves nothing. Zero eligible lines = FAIL, epoch may not open. At epoch open each of Moos, Ins, and the log agent must report that line verbatim with its line number before their first action of the epoch. Wrong/missing canary report = that author may not act in the epoch; acting anyway = protocol violation, FAIL, halt. The canary proves reading the current render, not a cached one, because the head changes every epoch.
 - **Random probe, low frequency, off the halt path:** the verifier may, at most once per epoch and never during a timed gate, ask any author for a uniformly random rendered line verbatim + line number. A miss fails the **cycle** (recorded in the ledger, counted toward the author's probe record) but does not halt the attempt and never blocks a command — it is an audit of reading, not a gate. Two misses by the same author in one attempt escalate to protocol violation = FAIL, halt. Probe questions and answers are logged with host-monotonic timestamps; answer latency is recorded, not gated.
 
 ### 16.4 Verifier (LLM-free, verbatim)
@@ -1249,8 +1249,12 @@ def contradictions(entries):
     return bad
 
 def eligible_lines(rendered):
-    return [(i + 1, ln) for i, ln in enumerate(rendered.splitlines())
-            if ln.startswith("- `")]
+    section, out = "", []
+    for i, ln in enumerate(rendered.splitlines(), 1):
+        if ln.startswith("## "): section = ln
+        if section in ("## Standing instructions", "## Proven steps") and ln.startswith("- `"):
+            out.append((i, ln))
+    return out
 
 def canary_line(epoch_head, rendered):
     key = os.environ["CTX_CANARY_KEY"].encode()
@@ -1266,7 +1270,7 @@ def pinned_prefix(raw, entries, ann):
     prefix = b"".join(raw.splitlines(True)[:n])
     if sha(prefix) != ann.get("ctx_head"):
         return None, "ctx_head != sha256(pinned prefix)"
-    return render(entries, upto_lines=n), None
+    return render(entries[:n]), None  # prefix-pinned: entries[:ctx_epoch_lines] only
 
 def check_announce(ann, raw, entries):
     if not ann.get("ctx_lines"): return "ctx_lines empty: no authority cited"
