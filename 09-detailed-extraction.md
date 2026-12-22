@@ -1195,6 +1195,24 @@ Plan only — no fix, lane, or ROM execution until Muhammad says go.
 - RISK: preflight time — bounded, replaces mid-attempt discovery of a dead log agent
 - VERIFY: `git ls-remote` 4 refs; ledger deployment proofs both parties; verdict.json verifier_party/clock_offset_ms present
 
+### 15.10 Log-agent assignment experiment — 5 same-party + 5 cross-party (Muhammad order 2026-12-22)
+
+- **Order:** execution starts by trying both assignments: **5 attempts with the log agent belonging to the attempt owner (same-party)** and **5 attempts with the log agent belonging to the other party (cross-party, §15.7)**. Moos distributes attempts and roles; both Moos and Ins run attempts in each arm so party and assignment are not confounded (owner + log-agent owner ledger-recorded before lane start).
+- **Exemption, experiment only:** §15.7 "same-party assignment = preflight FAIL" (and §15.9 verifier-side consequence) is **suspended for the 5 same-party experiment attempts only**, each ledger-recorded `experiment:same-party` before lane start. Exemption covers assignment only — all other §15 rules unchanged (branches §15.6–15.9, sole-writer, ack, canary, halt, deployment preflight). Same-party without experiment record, a 6th same-party attempt, or any same-party attempt after the experiment closes = preflight FAIL as before. Cross-party arm needs no exemption.
+- **Same conditions:** identical config class, sources, branches, cadences, gates; assignment is the only named variable. INFRA_FAIL attempts recorded and replaced so each arm yields 5 scored attempts.
+- **Metrics per attempt, LLM-free from branches/verdicts:** (1) **effectiveness** — alerts raised / alertable events found re-scanning archived logs (panic/ANR/OOM/reset/stall), false alerts, missed events; (2) **detail caught** — canary cycles passed, last-5 prefix matches, seq gaps detected, unexpected/unannounced actions flagged; (3) **reaction speed** — triggering-line utc → alert utc, announce utc → ack utc, alert utc → halt utc (p50/p95 per arm). Chat latency is not a metric.
+- **Decision:** after 5+5 scored, Moos records winning assignment in ledger as standing rule before attempt 11; tie keeps cross-party (nobody grades their own lane).
+
+### LOG-08 — Assignment experiment scored 5+5, exemption bounded
+- ID: LOG-08 | RUN: first 10 attempts of execution
+- DO: 5 same-party (`experiment:same-party`) + 5 cross-party, both parties each arm; score effectiveness/detail/reaction from branches; record standing assignment
+- SOURCE: Muhammad order 2026-12-22; §15.10
+- EXPECT: 10 scored attempts, per-arm metrics in ledger, decision recorded before attempt 11
+- FALSIFY: same-party unrecorded/6th/after close, arm confounded by party, metrics from chat/self-report, attempt 11 before decision → FAIL
+- RISK: same-party grades own lane 5 attempts — bounded by branch evidence + post-attempt re-scan, which the experiment measures
+- VERIFY: ledger 5+5 owner/log-agent-owner; metrics recomputed from `logs/`+announce/ack/verdict/halt branches
+
+
 ## 16. Context protocol — epoch-pinned, append-only, mechanically verified
 
 Plan only — no fix, lane, or ROM execution until Muhammad says go. This section replaces any quarter-hourly "read and update the context" ritual: reading is pinned per step, updating is append-only with evidence, and every claim below is checked by an LLM-free verifier. A protocol violation halts the attempt; it is never carried as a note.
