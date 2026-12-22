@@ -1156,6 +1156,27 @@ Heartbeat alone is insufficient: a forwarder can heartbeat while its input pipe 
 - RISK: push per action adds latency before execution — measured in preflight; the bound is one small push, and it replaces a minute-scale chat relay
 - VERIFY: `git ls-remote origin refs/heads/announce/<run-id>` returns one tip and verifier `announce_branch` matches executed action_ids every cycle
 
+### 15.8 Verdict branch — log agent → owners, mechanical halt, no chat (Muhammad order 2026-12-22)
+
+**Problem this closes:** §15.7 gets announcements *to* the log agent without chat; the return path had the same defect — alerts and verdicts reached Moos/Ins only through chat relay, a minute or more late, and a FAIL that waits for a human to read it does not halt anything. The return path is therefore also a shared git branch that owners' *code* polls directly; no chat message is in the halt path.
+
+- **Branch:** `verdict/<run-id>` in the repo hosting the attempt (same repo as §15.6 log branches and §15.7 announce branch, never this plan repo), orphan, created and first-pushed **before** lane start. Exactly two files: `alerts.jsonl` (append-only, one line per alert: `{utc,mono,source,seq,pattern,action_id|null,severity}`) and `verdict.json` (the §15.3.3 atomic verdict, rewritten whole each cycle). **Sole writer: the other party's log agent** (§15.7 cross-party rule) — the attempt owner never writes this branch; an owner-written alert/verdict line = FAIL, attempt halted.
+- **Push cadence:** alert line committed and pushed **immediately** on detection (≤5 s from triggering log line, same bound as §15.5 ack); `verdict.json` committed and pushed every §15.3 cycle and on any verdict change. Local append/write `flush`+`fsync` before commit, commit exactly the flushed snapshot (§15.6 ordering rule); push failure retried once, second failure = `INFRA_FAIL` recorded locally and in ledger — a verdict that cannot be pushed is treated by owners as missing (below), never as PASS.
+- **Owners poll mechanically:** attempt owner's harness wrapper and Moos's distribution code both poll `git ls-remote origin refs/heads/verdict/<run-id>` every **2 s** (same cadence as §15.7); on tip change they fetch `alerts.jsonl`+`verdict.json` themselves — no Slack, no chat, no assistant relay, internal subagents need no channel: reading the branch *is* receiving the alert.
+- **FAIL halts automatically, no human in path:** on fetching a `verdict.json` with verdict `FAIL`/`STALLED_PIPE`/`LOG_BRANCH_STALLED`, or an alert with `severity:"halt"`, the owner's wrapper stops the lane in the same pass (kill QEMU, stop captures after final flush, record halt utc + verdict tip sha in ledger) **before** notifying anyone; chat notification, if any, happens after the halt and never gates it. `INFRA_FAIL` does not halt on first occurrence (§15.6); second consecutive missed push/verdict cycle halts the same way.
+- **Missing/stale = FAIL:** branch missing at preflight, no verdict push within one cycle window + 30 s, unparseable `verdict.json`, or `alerts.jsonl` line count decreasing / earlier line rewritten = owners treat as FAIL and halt automatically — silence from the log agent is never read as health (§15.3.1).
+- **Verifier checks (every §15.3 cycle, LLM-free):** `verdict/<run-id>` exists; tip advances each cycle; branch `verdict.json` byte-equals the log agent's local verdict; every halt-severity alert has a matching owner halt record with halt utc − alert utc ≤15 s. Recorded in the cycle verdict as `verdict_branch:{tip,last_alert_seq,halt_latency_s:float|null}`; absent field = unparseable verdict = FAIL, same as `log_branches`/`announce_branch`.
+- **Retention:** same as §15.6/§15.7 (PASS 14 days, FAIL 90 days/cause closed), deletion only by Moos, ledger-recorded with final tip sha; never during the attempt or while a dispute citing its verdicts is open.
+
+### LOG-06 — Verdict branch live before lane, owners polling, FAIL halts mechanically
+- ID: LOG-06 | RUN: preflight (create+first push) then continuous with LOG-02 cycles
+- DO: create orphan branch `verdict/<run-id>` with `alerts.jsonl`+`verdict.json`, sole writer other party's log agent; owners poll tip every 2 s and fetch on change; FAIL/halt alert stops lane same pass before any chat notification
+- SOURCE: Muhammad order 2026-12-22; §15.8
+- EXPECT: alert fetchable ≤5 s from triggering line; halt utc − alert utc ≤15 s with zero chat messages in the path; missing/stale/unparseable verdict halts as FAIL
+- FALSIFY: branch missing/late, owner writes the branch, FAIL fetched but lane keeps running, halt waiting on chat/human, rewritten alert line, stale verdict read as PASS → FAIL, attempt halted, cause recorded
+- RISK: 2 s polling by two readers per attempt — one ls-remote each, bounded; replaces minute-scale chat relay on the halt path
+- VERIFY: `git ls-remote origin refs/heads/verdict/<run-id>` returns one tip advancing each cycle and verifier `verdict_branch` halt latency matches ledger halt record
+
 Plan only — no fix, lane, or ROM execution until Muhammad says go.
 
 ## 16. Context protocol — epoch-pinned, append-only, mechanically verified
