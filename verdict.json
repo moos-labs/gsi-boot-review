@@ -1,0 +1,23 @@
+{
+  "advancing": {},
+  "declared_log_branches": [],
+  "graded_at": "2026-12-22T10:53:53Z",
+  "grader": "moos-scheduled-grader",
+  "halt_ready_sha": null,
+  "ins_repo": "https://github.com/ins-labs/nokia-3-2-lineageos-23-vanilla-stripped.git",
+  "log_branch_tips": {
+    "logs/run-50646702794": "641819217a5d8893faa2296bf7fc370da2e4fb5e",
+    "logs/run-50646731115": "34818f83e032f698e77924fbe122f13f00c5a922",
+    "logs/run-50651990845": "2bdca7b0c4d63e214f11ce7b3d3e8aa624c77ad2",
+    "logs/run-50651996926": "563bed801762855b9ed2cbfa220b519b448302bd",
+    "logs/run-50652236022": "1a4af8bd11024b3437d9c79ba84f4d7aa3d3117e",
+    "logs/run-50652242185": "e12dd31c6e96d47ce69ac14827cf12bcae624924",
+    "logs/run-50655605371": "5fed7366af6e990d916b5aaf606014d2d3971af8",
+    "logs/run-50658774953": "71121b473647953d2781afa7670e98abb6b8c662"
+  },
+  "missing_declared": [],
+  "reason": "no ins/halt-ready branch: nothing handed over",
+  "run_id": null,
+  "run_log_branches": {},
+  "verdict": "INCONCLUSIVE"
+}
