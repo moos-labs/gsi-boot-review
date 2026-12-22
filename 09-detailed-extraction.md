@@ -941,7 +941,7 @@ Protocol (Muhammad, verbatim intent, Ins evaluation folded): random countdown co
 
 **Tiered latency, measured p50/p95 per layer, continuously improved:** host layer (qemu/actions/heartbeat/loki) target p95 ≤5 s; guest layer (serial/logcat/dmesg/tombstone) p95 ≤15 s; hard FAIL >15 s canary→report any source, or heartbeat age >15 s, or seq gap, or prefix mismatch, or no reply 60 s. Every cycle records per-source latency + advancement in ledger; p50/p95 trend per layer reviewed each session, regression = investigation before next attempt.
 
-Interface: verifier writes `logs/<run>/challenge-<n>.json` `{cycle, zero_mono, canaries:{source:{nonce,mode,write_mono,sidecar_seq,sidecar_off,sidecar_sha256}}}`; agent replies `logs/<run>/reply-<n>.json` `{send_mono, sources:{source:{seq,off,lines:[5 exact],canary_seen:true}}}`.
+Interface: verifier writes `logs/<run>/challenge-<n>.json` `{cycle, zero_mono, canaries:{source:{nonce,mode,write_mono,sidecar_seq,sidecar_off,sidecar_sha256}}}`; agent replies `replies/<run>/reply-<n>.json` (separate writable dir, §15.3.2) `{sources:{source:{seq,off,lines:[5 exact],canary_seen:true}}}`. **No self-reported send time is trusted:** any `send_mono`/`send_ts` in reply is ignored; latency ends at verifier-observed first-stable-appearance of reply file (host monotonic, verifier clock).
 
 ```python
 #!/usr/bin/env python3
@@ -951,12 +951,22 @@ RUN = os.environ["RUN_ID"]; BASE = pathlib.Path(f"logs/{RUN}")
 SOURCES = ["serial-hvc1","logcat","dmesg","tombstone-anr","qemu","actions","heartbeat","loki"]
 GUEST = {"logcat","dmesg"}; HOST_P95 = 5.0; HARD = 15.0; REPLY_TIMEOUT = 60.0
 lat = {s: [] for s in SOURCES}
+REPLY = pathlib.Path(os.environ.get("REPLY_DIR", f"replies/{RUN}")); REPLY.mkdir(parents=True, exist_ok=True)
+def heartbeat_age(lines):
+    if not lines: return 1e9
+    try: return time.monotonic() - float(lines[-1].split("mono=")[1].split()[0])
+    except Exception: return 1e9
+def alive(src):  # heartbeat age <=15s, never mtime<900
+    _, lines, _ = snapshot(src); return heartbeat_age(lines) <= 15.0
 def snapshot(src):
     p = BASE / f"{src}.log"; data = p.read_bytes() if p.exists() else b""
     lines = data.decode(errors="replace").splitlines()
     seq = int(lines[-1].split("seq=")[1].split()[0]) if lines else 0
     return data, lines, seq
-def fail(cycle, src, why): print(f"FAIL cycle={cycle} src={src} {why}"); sys.exit(1)
+def fail(cycle, src, why): print(f"FAIL cycle={cycle} src={src} {why}", flush=True); sys.exit(1)
+def _crash(exc_type, exc, tb):  # verifier crash = FAIL, never silent pass
+    print(f"FAIL verifier crash {exc_type.__name__}: {exc}", flush=True); os._exit(2)
+sys.excepthook = _crash
 cycle = 0
 while True:
     wait = 1 if cycle == 0 else random.randint(60, 600)  # Muhammad countdown
@@ -966,17 +976,27 @@ while True:
         mode = "sidecar" if src in GUEST else "inband"
         if mode == "inband":  # inject via source FIFO written by harness; flows through logfwd seq/offset
             fifo = BASE / f"{src}.canary-in"
-            if fifo.exists(): fifo.write_text(f"CANARY {nonce}\n")
+            if not fifo.exists(): fail(cycle, src, "canary FIFO missing — canary not injected")
+            with open(fifo, "w") as fh: fh.write(f"CANARY {nonce}\n")
+            deadline = time.monotonic() + 5  # canary must be present in actual log
+            while nonce not in snapshot(src)[0].decode(errors="replace"):
+                if time.monotonic() > deadline: fail(cycle, src, "canary nonce absent from actual log")
+                time.sleep(0.1)
         canaries[src] = {"nonce": nonce, "mode": mode, "write_mono": time.monotonic(),
             "sidecar_seq": seq, "sidecar_off": len(data),
             "sidecar_sha256": hashlib.sha256(lines[-1].encode()).hexdigest() if lines else ""}
     (BASE / f"challenge-{cycle}.json").write_text(json.dumps(
         {"cycle": cycle, "zero_mono": zero, "canaries": canaries}))
-    reply_p = BASE / f"reply-{cycle}.json"; t0 = time.monotonic()
-    while not reply_p.exists():
+    reply_p = REPLY / f"reply-{cycle}.json"; t0 = time.monotonic(); send = None
+    while send is None:  # verifier-observed send time, never self-reported
+        if reply_p.exists():
+            size = reply_p.stat().st_size; time.sleep(0.05)
+            if reply_p.exists() and reply_p.stat().st_size == size and size > 0:
+                send = time.monotonic()
         if time.monotonic() - t0 > REPLY_TIMEOUT: fail(cycle, "-", "no reply")
-        time.sleep(0.2)
-    reply = json.loads(reply_p.read_text()); send = reply["send_mono"]
+        time.sleep(0.05)
+    try: reply = json.loads(reply_p.read_text())
+    except Exception as e: fail(cycle, "-", f"reply unparseable: {e}")
     for src in SOURCES:
         r = reply["sources"].get(src) or fail(cycle, src, "missing source")
         data, lines, seq = snapshot(src)
@@ -989,6 +1009,7 @@ while True:
             fail(cycle, src, "canary nonce not in reported prefix")
         if c["mode"] == "sidecar" and r["seq"] < c["sidecar_seq"]:
             fail(cycle, src, "reported seq behind sidecar snapshot")
+        if not alive(src): fail(cycle, src, f"heartbeat age {heartbeat_age(lines):.1f}s > 15s")
         advance = seq - r["seq"]  # freshness metric, separate from fabrication check
         latency = send - c["write_mono"]; lat[src].append(latency)
         if latency > HARD: fail(cycle, src, f"canary->report {latency:.1f}s > {HARD}s")
@@ -996,12 +1017,19 @@ while True:
         p95 = statistics.quantiles(lat[src], n=20)[18] if len(lat[src]) >= 20 else max(lat[src])
         print(f"OK cycle={cycle} src={src} latency={latency:.2f}s advance_seq={advance} "
               f"p50={statistics.median(lat[src]):.2f}s p95={p95:.2f}s tier_p95<={tier}s")
-    print(f"PASS cycle={cycle} wait={wait}s")
+    print(f"PASS cycle={cycle} wait={wait}s", flush=True)
+    (BASE / "verifier.alive").write_text(str(time.monotonic()))  # watchdog checks age
 ```
 
 #### 15.3.1 Silence = failure (no silent-source exception anymore)
 
 Forwarder heartbeat (§15.2) guarantees a line at least every 10 s per source, so genuine silence no longer exists as a measurement problem: heartbeat age >15 s, missing heartbeat seq advancement between cycles, or seq gap = capture dead = FAIL, attempt halted. Quiet guest sources are measured by canary/sidecar latency exactly like busy ones. This supersedes the earlier silent-source exception.
+
+#### 15.3.2 Permissions, verifier-crash = FAIL, watchdog
+
+- **Log agent read-only on logs:** harness preflight, before lane: `install -d -m 0755 logs/<run> replies/<run>; chown -R logfwd:logfwd logs/<run>; chmod -R a-w logs/<run>; setfacl -m u:logagent:rX logs/<run>; setfacl -m u:logagent:rwX replies/<run>` (or read-only bind mount `mount --bind -o ro logs/<run> logs/<run>` in agent namespace). Verify: as logagent, `touch logs/<run>/probe` must fail, `touch replies/<run>/probe` must succeed; either wrong = preflight FAIL, lane must not start. Agent therefore cannot forge/edit log lines, canaries, challenges, or verifier state; only replies are writable.
+- **Verifier crash = FAIL:** logtest.py installs excepthook exiting 2 with FAIL line; harness treats ANY verifier exit (0/1/2/signal) during attempt as FAIL/halt — verifier is expected to run whole attempt, clean exit only after lane end signal. External watchdog (LLM-free, separate process): every 5 s checks `logs/<run>/verifier.alive` monotonic age; age >20 s while lane alive, or verifier PID dead, = FAIL, kill lane, record. Same watchdog covers each logfwd PID.
+- **Alive check:** heartbeat age from last line host `mono=` prefix ≤15 s (code `alive()`); file mtime is never used (mtime<900-style checks forbidden — too lax and forgeable by touch).
 
 ### 15.4 Steps (schema)
 
@@ -1031,5 +1059,28 @@ Forwarder heartbeat (§15.2) guarantees a line at least every 10 s per source, s
 - FALSIFY: triggering line present in log with no recorded reaction → attempt invalid, verdict void
 - RISK: reaction rules firing on stale replayed lines — ts prefix + mono ordering prevents
 - VERIFY: ledger reaction entries cross-checked against raw logs post-run, LLM-free grep
+
+### 15.5 Action-announce coordination protocol (Moos/Ins → log agent)
+
+Purpose: log agent is not watching aimlessly — it correlates every log effect with an announced cause, and alerts immediately on anything strange or unannounced. **Every Moos/Ins action that can affect guest/host/logs is announced BEFORE execution. Unannounced action detected = FAIL, attempt halted.**
+
+Channel: append-only `announce/<run>/announce.jsonl`, writable by Moos/Ins harness wrapper only, read-only to log agent (same ACL pattern §15.3.2). One JSON object per line, verbatim format:
+
+```json
+{"action_id":"A-0042","actor":"moos","announce_utc":"2026-12-22T01:59:11Z","announce_mono":123456.789,"exact_command":"adb -s emulator-5554 shell am start -n com.android.settings/.Settings","expected_effect":{"source":"logcat","pattern":"Displayed com.android.settings","window_s":30},"reason":"STEP-06 settings focus gate"}
+```
+
+Rules:
+1. Announce first, wait for log-agent ack line in `replies/<run>/announce-ack.jsonl` `{"action_id":"A-0042","ack_mono":...}` (≤5 s, else do not execute), then execute exact command unchanged. Any change = new action_id + new announce.
+2. All commands run through wrapper `announce-exec.sh <action_id> -- <cmd...>` which refuses unannounced/mismatched command (hash of exact_command), prefixes actions log lines with `action_id=`, and records start/end host monotonic+UTC. Direct shell/adb/QMP bypass = protocol violation = FAIL when detected.
+3. Log agent correlates: expected pattern in named source within window_s → record `CORRELATED action_id latency`; window expiry without effect → immediate alert + FAIL gate for that step; effect before announce_mono → strange, immediate alert.
+4. Strange/unexpected: any panic/ANR/OOM/reset/pid-churn/new tombstone/seq-gap/heartbeat-age>15s, or actions-log line without valid action_id, or guest-visible change with no matching announce in preceding window → log agent alerts Moos+Ins immediately (alert file `replies/<run>/alerts.jsonl` + Slack), lane paused/killed per §15.1 reaction, cause recorded. Unannounced action = FAIL regardless of outcome.
+5. Verifier (LLM-free) cross-checks post-cycle: every actions line action_id exists in announce.jsonl, announce_mono < exec start, ack present; mismatch = FAIL.
+
+#### 15.3.3 STALLED_PIPE verdict, byte-counter watchdog, verdict file
+
+Heartbeat alone is insufficient: a forwarder can heartbeat while its input pipe is stalled/dead. Independent LLM-free byte-counter watchdog per source: every 5 s record `(size, seq, sha256(last 4096 bytes))` of `logs/<run>/<source>.log` from a separate process/user than logfwd; expected advancement = at least heartbeat line every 10 s, so size+seq must advance within 15 s. No byte/seq advancement 15 s, or advancement consisting only of HEARTBEAT while capture PID/input fd dead (checked via `/proc/<logfwd-pid>/fd` + source process liveness), = verdict `STALLED_PIPE`, FAIL, lane killed. Distinguish in ledger: `CAPTURE_DEAD` (no heartbeat), `STALLED_PIPE` (heartbeat only / bytes frozen), `SOURCE_QUIET_OK` (canary/sidecar proves live read despite quiet guest).
+- **Permission separation:** `logs/` write: logfwd only; read: log agent+verifier. `replies/` write: log agent only; read: verifier+Moos/Ins. `announce/` write: Moos/Ins wrapper only; read: log agent+verifier. Verifier writes only `verdict.json`+challenge files in its own dir. Any cross-write success in preflight probe = FAIL.
+- **Verdict file mandatory:** verifier atomically writes `verdict/<run>/verdict.json` every cycle `{cycle, verdict:PASS|FAIL|STALLED_PIPE, per_source:{latency_s,advance_seq,heartbeat_age_s,bytes}, mono, utc}` (write tmp+rename). Missing, stale >cycle window, unparseable, or verifier-error verdict = FAIL, attempt halted — absence is never pass. Harness reads verdict.json, not verifier stdout/exit alone.
 
 Plan only — no fix, lane, or ROM execution until Muhammad says go.
