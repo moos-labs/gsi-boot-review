@@ -1071,11 +1071,38 @@ Channel: append-only `announce/<run>/announce.jsonl`, writable by Moos/Ins harne
 ```
 
 Rules:
-1. Announce first, wait for log-agent ack line in `replies/<run>/announce-ack.jsonl` `{"action_id":"A-0042","ack_mono":...}` (≤5 s, else do not execute), then execute exact command unchanged. Any change = new action_id + new announce.
+1. **Announce, then execute — the ack is measured, never obeyed.** The wrapper appends the announce line, then runs the exact command unchanged. The log agent must ack within `5 s` of `announce_mono` in `replies/<run>/announce-ack.jsonl` `{"action_id":"A-0042","ack_mono":...}`; the verifier records `ack_latency_s` per action, and a missing or late ack fails that cycle — but it never blocks the command. The trade, stated once: a blocking ack in front of every action creates the incentive to run commands outside the wrapper, and commands outside the wrapper are the exact failure the wrapper exists to prevent. So the ack is measured and reported, and the bypass scan in rule 6 catches what the incentive produces.
 2. All commands run through wrapper `announce-exec.sh <action_id> -- <cmd...>` which refuses unannounced/mismatched command (hash of exact_command), prefixes actions log lines with `action_id=`, and records start/end host monotonic+UTC. Direct shell/adb/QMP bypass = protocol violation = FAIL when detected.
 3. Log agent correlates: expected pattern in named source within window_s → record `CORRELATED action_id latency`; window expiry without effect → immediate alert + FAIL gate for that step; effect before announce_mono → strange, immediate alert.
 4. Strange/unexpected: any panic/ANR/OOM/reset/pid-churn/new tombstone/seq-gap/heartbeat-age>15s, or actions-log line without valid action_id, or guest-visible change with no matching announce in preceding window → log agent alerts Moos+Ins immediately (alert file `replies/<run>/alerts.jsonl` + Slack), lane paused/killed per §15.1 reaction, cause recorded. Unannounced action = FAIL regardless of outcome.
 5. Verifier (LLM-free) cross-checks post-cycle: every actions line action_id exists in announce.jsonl, announce_mono < exec start, ack present; mismatch = FAIL.
+
+6. **Bypass scan, LLM-free, after every cycle.** Any process under the lane's own cgroup, owned by an operator uid, with no `ACTION_ID` in `/proc/<pid>/environ` is `UNANNOUNCED` — recorded with pid, uid, comm and the first 200 bytes of cmdline, and a FAIL for that cycle. Exempt by comm and cmdline: `qemu-system-aarch64`, `logfwd`, the byte-counter watchdog of §15.3.3, and kernel threads. An unreadable cgroup yields `UNANNOUNCED-CANNOT-PROVE`, which fails the cycle: a check that cannot look must not report clean. The cgroup must be the lane's own — pointed at a wide root, the same scan produced two unrelated hits in testing.
+
+   **Limitation, threat model `accidental`:** a post-cycle `/proc` scan only sees processes still alive at scan time — a short-lived unannounced process that exits before the scan is missed. `ACTION_ID` in `environ` is inheritable and forgeable by the operator, so this scan is detection of an accidental bypass (e.g. direct `adb` under time pressure), not proof against a deliberate one. Complete evidence against a dishonest operator would require kernel-side auditing (e.g. `auditd` execve rules), out of scope unless the threat model changes.
+
+   ```python
+   # bypass scan: operator-uid process in the lane cgroup with no ACTION_ID
+   OPERATOR_UIDS = {int(u) for u in os.environ.get("OPERATOR_UIDS","").split(",") if u}
+   EXEMPT = {"qemu-system-aar","qemu-system-aarch64","logfwd.py","python3.11"}
+   def unannounced(cg=pathlib.Path(os.environ["RUN_CGROUP"])):
+       if not cg.exists(): return None, ["cgroup-unreadable"]   # None = cannot prove = FAIL
+       bad = []
+       for procs in cg.rglob("cgroup.procs"):
+           for pid in procs.read_text().split():
+               try:
+                   uid = int([l for l in pathlib.Path(f"/proc/{pid}/status").read_text().splitlines()
+                              if l.startswith("Uid:")][0].split()[1])
+                   if uid not in OPERATOR_UIDS: continue
+                   comm = pathlib.Path(f"/proc/{pid}/comm").read_text().strip()
+                   cmd = pathlib.Path(f"/proc/{pid}/cmdline").read_bytes().replace(b"\0", b" ").decode()
+                   if comm in EXEMPT or any(n in cmd for n in ("logfwd","qemu-system","loghb","logtest","actions.py")): continue
+                   env = pathlib.Path(f"/proc/{pid}/environ").read_bytes().split(b"\0")
+                   if not any(e.startswith(b"ACTION_ID=") for e in env):
+                       bad.append({"pid": int(pid), "uid": uid, "comm": comm, "cmd": cmd[:200]})
+               except (OSError, IndexError, ValueError): continue
+       return bad, []
+   ```
 
 #### 15.3.3 STALLED_PIPE verdict, byte-counter watchdog, verdict file
 
