@@ -1123,7 +1123,7 @@ Plan only — no fix, lane, or ROM execution until Muhammad says go. This sectio
 
 ### 16.1 Storage and roles
 
-- **Source of truth:** `context/context.jsonl`, append-only, one JSON object per line, **single writer: the log agent**. Moos and Ins never write it directly; they submit entries to `context/submissions/<author>/<step_id>-<n>.json`, the log agent validates (§16.4) and appends, or rejects with a recorded reason. A second writer, a rewritten line, or a truncated file is a protocol violation = FAIL, attempt halted.
+- **Source of truth:** `context/context.jsonl`, append-only, one JSON object per line, **single writer: the log agent**. Moos and Ins never write it directly; they submit entries to `context/submissions/<author>/<step_id>-<n>.json` as `{"submitted_seq":int,"submission_sha256":"<64-hex>","entry":{...}}` — `submitted_seq` strictly increasing per author, `submission_sha256 = sha256(canonical JSON of entry)` (sorted keys, compact separators). The log agent validates (§16.4) and appends the entry plus `submitted_seq`, `submission_sha256`, and `appended_seq` (its 1-based jsonl line number), or rejects with a recorded reason. **Handshake:** the verifier reads the submissions dir every gate run (`--submissions`, required): every submission must match exactly one appended entry (same author + `submitted_seq`, hash recomputes, `appended_seq` equals its line number, entry body identical), and every appended entry must trace to a submission. Unmatched, duplicated, reordered, or hash-mismatched submission = **cycle FAIL**, gate blocked — a silently dropped or altered submission is never a pass. A second writer, a rewritten line, or a truncated file is a protocol violation = FAIL, attempt halted.
 - **Rendered view:** `RACE.md` at repo root, generated from `context.jsonl` by the verifier/renderer only, never hand-edited. Rendering rule: **newest wins per `key`** — for each key the last entry in file order is the current claim; superseded entries stay in the jsonl and are listed in the render's history footer with their epoch. Hand-editing `RACE.md` is detected by re-render + byte compare (§16.4) = FAIL.
 - **Rendered path is `RACE.md`, deliberately:** this is a migration of the existing race-era authority (`moos-labs/gsi-race` `RACE.md`, 305,701 B / 497 lines at `4b099395`), not a new authority. No `CONTEXT.md` fork is created; anything pointing at the old path keeps pointing at the authority.
 - **Per-section caps, never a whole-file cap** (a whole-file cap is already exceeded by the migrated file): the **standing-instructions** section is hard-capped at **150 lines / 16,384 bytes** — exceeding it = verifier FAIL, gate blocked until condensed; the **proven-steps journal** is **unbounded** in `context.jsonl` and rendered out in full (newest-wins per `key`, superseded in history footer), so history growth never forces deleting evidence. Caps apply per section in the render; the verifier checks the standing section only.
@@ -1133,18 +1133,20 @@ Plan only — no fix, lane, or ROM execution until Muhammad says go. This sectio
 ### 16.2 Epoch-pinned reads
 
 - An **epoch** opens when a step starts and closes at its gate. At epoch open the log agent records `epoch_head = sha256(context.jsonl bytes)` and `epoch_lines = line count`. Every read inside the step is pinned to that **prefix by line count**, never by epoch filter: the pinned render is `render(entries[:epoch_lines])` and `epoch_head` is the sha256 of exactly those jsonl bytes. Entries appended during the step are tagged `epoch+1`, belong to the **next** epoch, and cannot change the pinned prefix — filtering `e.epoch <= ctx_epoch` is forbidden, because a same-epoch append would silently move the render under a running step. Context is therefore immutable inside a step — no mid-step "the context changed under me", no re-reading to chase a moving target.
-- Every announced action (§15.5 announce file) additionally carries `ctx_epoch`, `ctx_head`, `ctx_epoch_lines`, and the exact context lines it relies on as `ctx_lines:[{"line_no":int,"sha256_line":"<64-hex>"}]` where `line_no` is the 1-based line in the rendered `RACE.md` **of the pinned epoch** and `sha256_line` is the sha256 of that line's UTF-8 bytes without the trailing newline. The verifier re-renders the pinned prefix `entries[:ctx_epoch_lines]`, first checks `sha256(first ctx_epoch_lines jsonl lines) == ctx_head`, then checks each announced line byte-for-byte. `ctx_lines` must be non-empty, and every cited line must be a current proven claim line (`[PASS]` or `[INFO]` in Standing/Proven steps): citing a `[FAIL]`, `[unproven]`, or Superseded line as authority = FAIL. Stale epoch, wrong head, missing line, or hash mismatch = action forbidden; if already executed, protocol violation = FAIL, attempt halted, action TAINTED.
+- Every announced action (§15.5 announce file) additionally carries `ctx_epoch`, `ctx_head`, `ctx_epoch_lines`, `ctx_key` (the key it relies on, for dispute partial-blocking), and the exact context lines it relies on as `ctx_lines:[{"line_no":int,"sha256_line":"<64-hex>"}]` where `line_no` is the 1-based line in the rendered `RACE.md` **of the pinned epoch** and `sha256_line` is the sha256 of that line's UTF-8 bytes without the trailing newline. The verifier re-renders the pinned prefix `entries[:ctx_epoch_lines]`, first checks `sha256(first ctx_epoch_lines jsonl lines) == ctx_head`, then checks each announced line byte-for-byte. `ctx_lines` must be non-empty, and every cited line must be a current proven claim line (`[PASS]` or `[INFO]` in Standing/Proven steps): citing a `[FAIL]`, `[unproven]`, or Superseded line as authority = FAIL. Stale epoch, wrong head, missing line, or hash mismatch = action forbidden; if already executed, protocol violation = FAIL, attempt halted, action TAINTED.
 - Authors submit their step's entries before the gate; the log agent appends them tagged `epoch+1`, renders the new `RACE.md`, and the next epoch opens on the new head with the new line count as its pin. A gate with zero submitted entries is allowed only if the step produced no new proven fact, and that fact itself is submitted as an `INFO` entry with verdict evidence — silence is not an update.
 
 ### 16.3 Contradiction, canary, probe
 
-- **Contradiction blocks the gate:** two entries in the same epoch with the same `key` and different `claim` or `result`, neither superseding the other, = gate blocked until one author submits a correcting entry (§16.6) or withdraws via a superseding entry citing the evidence that decides it. Newest-wins rendering never silently resolves a same-epoch contradiction.
+- **Contradiction = dispute entry, partial blocking:** two entries in the same epoch with the same `key` and different `claim` or `result`, neither superseding the other, open a dispute: the log agent appends a `dispute.<key>` entry (`result:"INFO"`, `claim_status:"unproven"`, naming both `appended_seq`s). Blocking is **partial, never whole-attempt**: only actions citing the disputed key and the gate item depending on that key are blocked; unrelated keys, steps, and lanes proceed. Newest-wins rendering never silently resolves a same-epoch contradiction, and the disputed key renders under Unproven until resolved.
+- **Resolver narrowed:** Moos resolves only after both authors have submitted evidence-bearing entries for the disputed key, and may only **pick one of the two claims verbatim** — introducing a third claim, editing either claim, or resolving on assertion without resolvable evidence = protocol violation. Resolution is a `dispute.<key>` entry with `result:"PASS"` whose claim byte-equals the winning claim, `supersedes` the losing `appended_seq`, and `corrects` every action that cited the loser (§16.6). The verifier rejects a resolver claim matching neither side.
+- **Withdraw narrowed:** an author may withdraw **only their own** entry, only before its gate, via a superseding entry (`withdraws:<appended_seq>`, same author, evidence cited). Withdrawing the other author's entry, withdrawing after the gate, or withdrawing an entry already cited by an announced action without `corrects` naming those actions = FAIL. Withdrawal closes the dispute only if no contradiction remains.
 - **Canary per epoch:** `canary = eligible[HMAC_SHA256(key=CTX_CANARY_KEY, msg=epoch_head) mod len(eligible)]` (key from vault env, never in repo), where `eligible` is **only claim lines** (lines starting `- \``) of the pinned render, each with its real 1-based `line_no`. Headings, blanks, and section titles are never eligible — indexing all rendered lines lands on a heading most of the time and proves nothing. Zero eligible lines = FAIL, epoch may not open. At epoch open each of Moos, Ins, and the log agent must report that line verbatim with its line number before their first action of the epoch. Wrong/missing canary report = that author may not act in the epoch; acting anyway = protocol violation, FAIL, halt. The canary proves reading the current render, not a cached one, because the head changes every epoch.
 - **Random probe, low frequency, off the halt path:** the verifier may, at most once per epoch and never during a timed gate, ask any author for a uniformly random rendered line verbatim + line number. A miss fails the **cycle** (recorded in the ledger, counted toward the author's probe record) but does not halt the attempt and never blocks a command — it is an audit of reading, not a gate. Two misses by the same author in one attempt escalate to protocol violation = FAIL, halt. Probe questions and answers are logged with host-monotonic timestamps; answer latency is recorded, not gated.
 
 ### 16.4 Verifier (LLM-free, verbatim)
 
-`ctxverify.py` — run by the log agent asynchronously (§16.5) and by the harness at every gate as `ctxverify.py --announce announce/<run>/announce.jsonl --canary context/canary-<epoch>.json --taint-out context/taint-<epoch>.json`. `main()` must call `check_announce` on every announce record, `check_canary` on the canary report (all three authors, verbatim line + line_no), and `check_corrects` on every entry (correcting entries cite known action_ids; cited actions are written TAINTED to `--taint-out`). Defined-but-uncalled checks are a protocol violation in themselves; a gate run without `--announce` and `--canary` arguments = FAIL, never a silent partial pass. Exit 0 = PASS, exit 1 = protocol violation (halt), exit 2 = verifier error (also FAIL, never silent pass; cf. §15.3.3 verdict rule).
+`ctxverify.py` — run by the log agent asynchronously (§16.5) and by the harness at every gate as `ctxverify.py --announce announce/<run>/announce.jsonl --canary context/canary-<epoch>.json --submissions context/submissions --taint-out context/taint-<epoch>.json [--gate-key <key>]`. `main()` must call `check_announce` on every announce record, `check_canary` on the canary report (all three authors, verbatim line + line_no), and `check_corrects` on every entry (correcting entries cite known action_ids; cited actions are written TAINTED to `--taint-out`). Defined-but-uncalled checks are a protocol violation in themselves; a gate run without `--announce`, `--canary`, and `--submissions` arguments = FAIL, never a silent partial pass. Exit 0 = PASS, exit 1 = protocol violation (halt), exit 2 = verifier error (also FAIL, never silent pass; cf. §15.3.3 verdict rule).
 
 ```python
 #!/usr/bin/env python3
@@ -1294,21 +1296,73 @@ def check_corrects(entries, action_ids):
             tainted.append(aid)
     return sorted(set(tainted)), None
 
+def canonical_sha(entry):
+    return sha(json.dumps(entry, sort_keys=True, separators=(",", ":")).encode())
+
+def check_submissions(subdir, entries):
+    seen = {}
+    for f in sorted(pathlib.Path(subdir).rglob("*.json")):
+        sub = json.loads(f.read_text())
+        e, seq = sub.get("entry", {}), sub.get("submitted_seq")
+        if canonical_sha(e) != sub.get("submission_sha256"):
+            return f"submission hash mismatch: {f.name}"
+        k = (e.get("author"), seq)
+        if k in seen: return f"duplicate submitted_seq {k}"
+        seen[k] = sub
+    appended = {}
+    for i, e in enumerate(entries, 1):
+        k = (e.get("author"), e.get("submitted_seq"))
+        if k not in seen: return f"appended entry line {i} has no submission"
+        if e.get("appended_seq") != i: return f"appended_seq mismatch line {i}"
+        if e.get("submission_sha256") != seen[k]["submission_sha256"]:
+            return f"appended hash mismatch line {i}"
+        body = {kk: vv for kk, vv in e.items()
+                if kk not in ("submitted_seq", "submission_sha256", "appended_seq")}
+        if body != seen[k]["entry"]: return f"appended body != submitted body line {i}"
+        appended[k] = i
+    unmatched = set(seen) - set(appended)
+    if unmatched: return f"unmatched submissions (dropped?): {sorted(unmatched)}"
+    return None
+
+def check_disputes(entries, anns, gate_key=None):
+    disputed = {k for _, k in contradictions(entries)}
+    resolved = {e["key"][len("dispute."):] for e in entries
+                if e["key"].startswith("dispute.") and e["result"] == "PASS"}
+    for e in entries:  # resolver narrowed: claim must byte-equal one side
+        if e["key"].startswith("dispute.") and e["result"] == "PASS":
+            sides = {x["claim"] for x in entries if x["key"] == e["key"][len("dispute."):]}
+            if e["claim"] not in sides:
+                return f"resolver claim matches neither side: {e['key']}"
+        w = e.get("withdraws")  # withdraw narrowed: own entry only
+        if w is not None:
+            if not (1 <= w <= len(entries)): return "withdraws absent entry"
+            if entries[w - 1]["author"] != e["author"]:
+                return "withdraw of other author's entry"
+    open_keys = disputed - resolved
+    if gate_key in open_keys: return f"dispute blocks gate key {gate_key}"
+    for ann in anns:  # partial blocking: only citing actions blocked
+        for c in ann.get("ctx_lines", []):
+            pass  # key-level citation checked via gate_key/announce key below
+        if ann.get("ctx_key") in open_keys:
+            return f"dispute blocks action {ann.get('action_id')} key {ann['ctx_key']}"
+    return None
+
 def main(argv):
     import argparse
     ap = argparse.ArgumentParser()
     ap.add_argument("--announce"); ap.add_argument("--canary")
+    ap.add_argument("--submissions"); ap.add_argument("--gate-key")
     ap.add_argument("--taint-out")
     args = ap.parse_args(argv)
     try:
-        if not args.announce or not args.canary:
-            print("FAIL gate run requires --announce and --canary"); return 1
+        if not args.announce or not args.canary or not args.submissions:
+            print("FAIL gate run requires --announce, --canary, --submissions"); return 1
         raw, entries = load_entries()
         for e in entries:
             err = check_evidence(e)
             if err: print(f"FAIL evidence {e['key']}: {err}"); return 1
-        bad = contradictions(entries)
-        if bad: print(f"FAIL contradiction same epoch/key: {bad}"); return 1
+        err = check_submissions(args.submissions, entries)
+        if err: print(f"FAIL submissions handshake: {err}"); return 1
         anns = [json.loads(ln) for ln in
                 pathlib.Path(args.announce).read_text().splitlines() if ln.strip()]
         for ann in anns:
@@ -1316,6 +1370,8 @@ def main(argv):
             if err: print(f"FAIL announce {ann.get('action_id')}: {err}"); return 1
         err = check_canary(json.loads(pathlib.Path(args.canary).read_text()), raw, entries)
         if err: print(f"FAIL canary: {err}"); return 1
+        err = check_disputes(entries, anns, args.gate_key)
+        if err: print(f"FAIL dispute: {err}"); return 1
         tainted, err = check_corrects(entries, {a.get("action_id") for a in anns})
         if err: print(f"FAIL corrects: {err}"); return 1
         if args.taint_out:
@@ -1361,4 +1417,4 @@ Muhammad decision 2026-12-22 04:20 EET, resolving the RACE.md governance contrad
 | CTX-05 | on correction | correcting entry cites `corrects:[action_ids]`; cited verdicts TAINTED; re-run or re-base before gate | §16.6 | taint listed in render until cleared | wrong-context result counts | taint cascade re-runs many steps | `check_corrects` called from `main()`; taint file + ledger TAINTED rows match `corrects` |
 | CTX-06 | ≤1/epoch, off gate | random line probe to one author, verbatim + line number | §16.3 | correct line, latency recorded | probe treated as gate and stalls lane | probe fatigue | miss = cycle FAIL only; 2 misses = halt |
 
-Mandatory halt, restated once for the whole section: second writer, hand-edited render, stale-epoch action, absent/mismatched evidence relied on, unresolved same-epoch contradiction at a gate, standing section over hard cap, self-merge before 300 s timeout, unproven entry cited as authority, acting without canary, uncorrected known-wrong claim, or verifier exit 1/2 at a gate — each halts the attempt until the protocol passes again. No step, lane, or gate continues on a failed context protocol.
+Mandatory halt, restated once for the whole section: second writer, hand-edited render, stale-epoch action, absent/mismatched evidence relied on, unresolved dispute on the gate key or cited by an action, unmatched submission, standing section over hard cap, self-merge before 300 s timeout, unproven entry cited as authority, acting without canary, uncorrected known-wrong claim, or verifier exit 1/2 at a gate — each halts the attempt until the protocol passes again. No step, lane, or gate continues on a failed context protocol.
