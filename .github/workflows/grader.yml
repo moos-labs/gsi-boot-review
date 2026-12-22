@@ -1,0 +1,22 @@
+name: grader
+# Moos scheduled grader (Option 2): reads Ins lane public refs unauthenticated,
+# writes moos/ack + moos/verdict in this repo. No cross-repo credential.
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: grader
+  cancel-in-progress: false
+jobs:
+  grade:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - name: Grade handed-over lane
+        run: python3 grader.py
