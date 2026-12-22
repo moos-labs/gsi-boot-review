@@ -20,5 +20,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 1
+      - name: Grader tests
+        run: python3 -m unittest test_grader -v
       - name: Grade handed-over lane
         run: python3 grader.py
