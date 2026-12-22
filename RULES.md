@@ -27,7 +27,7 @@ Status meanings:
 | A11 | Harness pin = recorded baseline; pin bump is its own variable, never bundled with dispatch fix | check: `harness-pin` |
 | A12 | x86 forbidden, arm64 only, TCG no KVM | check: `runner-label` |
 | A13 | Invalid index never run: `export ro.*`, post-boot `setprop ro.*`, `-enable-kvm`, `pm disable com.android.phone` alone, `screencap -d 0`, SMP3, noramfb | UNENFORCED |
-| A14 | Stability = no pid churn 15 min + Settings focused 60 s + Settings pixels + no ANR frame | check: `stability-gate` (code not landed → UNENFORCED) |
+| A14 | Stability = no pid churn 15 min + Settings focused 60 s + Settings pixels + no ANR frame | check: `stability-gate` |
 | A15 | Realtime = post-boot-chosen input → pixel change; scripted taps/root shell insufficient | check: `input-pixel` |
 | A16 | Progress = same-artifact triple (run + pixel verdict + suite line, one hash); terminal states only | UNENFORCED |
 | A17 | Discard variant after 2 gate failures, no improvement twice | UNENFORCED |
@@ -76,6 +76,7 @@ Status meanings:
 | C16 | FAIL/halt alert stops lane same pass before any chat; halt latency ≤15 s | check: `halt_latency_s` |
 | C17 | Missing/stale/unparseable verdict = FAIL halt; silence never health | check: `verdict-stale` |
 | C18 | Experiment 5+5: identical conditions, assignment sole variable, INFRA_FAIL replaced, metrics LLM-free from branches, decision before attempt 11, tie = cross-party | check: `experiment-ledger` |
+| C19 | Live-log publisher runs on its own timer, independent of boot waits; publishing must not stop across flash/reboot into the image (Moos ruling 2026-12-22) | UNENFORCED |
 
 ## D. Context (§16)
 
