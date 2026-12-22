@@ -158,3 +158,39 @@ Failures recorded honestly (top models retried, fallbacks taken in order):
 - Cloudflare Workers AI: @cf/zai-org/glm-5.3 HTTP 403 not available on Workers Free plan (twice). Answered: @cf/openai/gpt-oss-120b and @cf/meta/llama-4-scout-17b-16e-instruct (scout flagged unverified/generic). No deepseek-r1-distill in the live list (deepseek-v4.1-flash present, not needed).
 - Cohere: command-a-reasoning-08-2025 answered on full RACE.md but short and without distinctive values — flagged unverified.
 - NVIDIA: nvidia/nemotron-3-ultra-550b-a55b HTTP 404 function not found (full and head+tail); moonshotai/kimi-k3.1-pro and z-ai/glm-5.3-flash read timeouts at 240s. Answered: nvidia/nemotron-3.5-super-vl-120b-a12b.
+
+## Round 3 addendum + Retry round (2026-12-22)
+
+Per Muhammad (2026-12-22 01:50 EET): root-only placement, zip/core bundles as feed, compare against the prior file and keep useful only.
+
+### Round 3 addendum
+
+| File | Model | Verdict |
+|---|---|---|
+| `plans-moos-round3-zai-browser.md` | GLM-5.4 Max (browser) | 175262 B; verified; honest partial — sampled plans |
+
+### Retry round
+
+| File | Model | Verdict |
+|---|---|---|
+| `plans-moos-retry-cohere-command-a-03-2025.md` | command-a-03-2025 (Cohere) | 15013 B; full bundle; verified; improved |
+| `plans-moos-retry-cohere-command-a-reasoning-08-2025.md` | command-a-reasoning-08-2025 (Cohere) | 8731 B; full bundle; weak; no improvement |
+| `plans-moos-retry-cloudflare-llama-4-scout.md` | llama-4-scout (Cloudflare Workers AI) | 7067 B; read proven; plan weak |
+| `plans-moos-retry-cloudflare-gpt-oss-120b.md` | gpt-oss-120b (Cloudflare Workers AI) | 33606 B; strongest of the group; truncates |
+| `plans-moos-retry-cloudflare-mistral-small-3.1.md` | mistral-small-3.1 (Cloudflare Workers AI) | 18572 B; read proven |
+| `plans-moos-retry-cloudflare-llama-3.3-70b.md` | llama-3.3-70b (Cloudflare Workers AI) | 1706 B; failure record — 429 quota; retry pending next UTC day |
+| `plans-moos-retry-cloudflare-qwen2.5-coder-32b.md` | qwen2.5-coder-32b (Cloudflare Workers AI) | 1696 B; failure record — 429 quota; retry pending next UTC day |
+| `plans-moos-retry-groq-qwen3.8-27b.md` | qwen3.8-27b (Groq) | 63082 B; 87% fed; partial plan; old kept |
+| `plans-moos-retry-groq-gpt-oss-120b.md` | gpt-oss-120b (Groq) | 128720 B; 100% extraction, no synthesis; TPD notes kept |
+| `plans-moos-retry-nvidia-nemotron-3.5-super-vl-120b-a12b.md` | nemotron-3.5-super-vl-120b-a12b (NVIDIA) | 54628 B; reasoning-only, not a plan |
+| `plans-moos-retry-gemini-gemini-3.1-flash-lite.md` | gemini-3.1-flash-lite (Gemini) | 6525 B; weak; no improvement |
+| `plans-moos-retry-gemini-gemini-3-flash-preview.md` | gemini-3-flash-preview (Gemini) | 15722 B; improved |
+| `plans-moos-retry-gemini-browser.md` | Gemini (browser) | 21972 B; keep — supersedes prior |
+| `plans-moos-retry-copilot-browser.md` | Copilot (browser) | 13784 B; preliminary partial; Copilot dropped per Muhammad |
+| `plans-moos-retry-poe-claude-browser.md` | Claude via Poe (browser) | 549 B; honest failure — points exhausted; parked |
+| `plans-moos-retry-grok-browser.md` | Grok (browser) | 82381 B; keep — supersedes fabricated prior; RACE indexed partial |
+| `plans-moos-retry-deepseek-browser.md` | DeepSeek (browser) | 57574 B; keep — supersedes prior; 22 chunks, full feed; PDF extraction limits |
+
+No file:
+- NVIDIA kimi/glm: disconnect. OpenRouter intellect/gemma: 429.
+- SambaNova: no file — key only in a GitHub org secret (write-only); prior 402 payment required.
