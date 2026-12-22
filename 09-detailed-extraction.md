@@ -875,4 +875,136 @@ Review sources: Slack thread `1797902320.374249` four edits; file `review-09-eb9
 | Flat naming deliberate? | Settled deliberate, root-only order 2026-12-22 01:42 EET; self-tests dead code as shipped, U-15 | §14.4 |
 | `checks=2`/`11/11` suite gate | Rejected/struck: unattainable; gate is fixtures 4/4 + frame-dialog lines | STEP-00/§14.1 |
 
+## 15. Live logs — every source, line-by-line, mandatory tests (Muhammad order 2026-12-22 03:53 EET)
+
+**Rule: no attempt starts or continues unless every log source below is live, line-by-line, with a dedicated log-reading agent passing the countdown test (§15.3). Failure = attempt halted immediately, lane killed, cause recorded. No silence, no ignored source, no skipped test — ever.**
+
+### 15.1 Sources, capture, destination, latency, instant reaction
+
+All captures land in `logs/<run-id>/<source>.log`, every line prefixed by the forwarder (§15.2) with `ts=<ISO8601 UTC> mono=<seconds>` so line age is computable without trusting guest clocks. Destination mirrored to Loki (§15.1.8) and archived raw with the run artifact.
+
+| # | Source | Exact capture command | Expected latency | Instant-reaction rule |
+|---|---|---|---|---|
+| 1 | Guest serial hvc1/console | QEMU: `-serial unix:logs/<run-id>/serial.sock,server,nowait` + `socat -u UNIX-CONNECT:logs/<run-id>/serial.sock STDOUT \| python3 logfwd.py serial-hvc1` (fallback proven: `-serial file:logs/<run-id>/serial.log` + `tail -F`) | <1 s/line | `Kernel panic`/`Oops` → kill lane, archive, stop. No line 180 s during boot → dead, SIGKILL (A7). `boot_completed` line → start settle clock |
+| 2 | logcat (all buffers) | `adb -s <serial> logcat -b all -v threadtime \| python3 logfwd.py logcat` | 1–3 s | `am_anr`/`ANR in` → capture frame now, mark stability FAIL, do not wait for settle end. `FATAL EXCEPTION` in system_server → pid-churn event, restart 15-min clock |
+| 3 | Kernel dmesg/kmsg | `adb -s <serial> shell 'dmesg -w' \| python3 logfwd.py dmesg` (fallback `adb shell cat /proc/kmsg`) | 1–3 s | `binder.*failed`/`lowmemorykiller` kill of system_server → record cause, restart stability clock. OOM kill → lane verdict FAIL |
+| 4 | Tombstones + ANR traces | `while :; do adb -s <serial> shell 'ls -lt /data/tombstones /data/anr 2>/dev/null' ; sleep 5; done \| python3 logfwd.py tombstone-anr` + on new file `adb pull <file> logs/<run-id>/` | ≤5 s | New tombstone/ANR file → pull immediately, hash, attach to verdict; ANR trace = stability FAIL for that lane |
+| 5 | QEMU log/trace + monitor | QEMU flags `-D logs/<run-id>/qemu.log -d guest_errors,cpu_reset -monitor unix:logs/<run-id>/monitor.sock,server,nowait -qmp unix:logs/<run-id>/qmp.sock,server,nowait`; `tail -F logs/<run-id>/qemu.log \| python3 logfwd.py qemu` | <1 s | `guest_errors`/reset loop → kill lane. QMP `query-status` not `running` → halt attempt |
+| 6 | GitHub Actions step logs | Every workflow step: `set -o pipefail; <cmd> 2>&1 \| tee -a logs/<run-id>/actions-step.log \| python3 logfwd.py actions` (Actions UI log is post-hoc only; tee+Loki is the live path — stated limitation) | <2 s via Loki | Step non-zero → attempt halted, no retry same config_sha (A5) |
+| 7 | Heartbeat/state | Lane writes `STATE.json` + appends `EVENTS.jsonl` every 30 s; `tail -F logs/<run-id>/EVENTS.jsonl \| python3 logfwd.py heartbeat` | ≤30 s | Heartbeat age >90 s → lane presumed dead, probe QMP, kill if unresponsive. State regression (phase backwards) → halt, record |
+| 8 | Loki (mirror + query) | Push: forwarder POSTs each line to `$LOKI_PUSH_URL` with label `run=<run-id>,source=<source>` (scoped logs:write token from vault, never in repo). Query verify: `curl -s -G "$LOKI_QUERY_URL" --data-urlencode 'query={run="<run-id>"}' --data-urlencode 'limit=5'` | 1–5 s | Loki push failure 3× → attempt halted (unobserved = not running). Query tail must match local tail in §15.3 test |
+
+Dedicated log agent: one named agent per attempt whose ONLY job is reading all 8 sources live, reacting per table above in the same pass, and answering §15.3 challenges. It does not run lanes, edit code, or grade. Moos and Ins each keep a reader on opposite lanes; neither grades own lane's logs.
+
+### 15.2 Forwarder (verbatim, LLM-free)
+
+```python
+#!/usr/bin/env python3
+# logfwd.py <source> — timestamp-prefix stdin lines, append to logs/<run>/<source>.log, push Loki
+import sys, os, time, datetime, urllib.request, json
+src = sys.argv[1]; run = os.environ["RUN_ID"]
+path = f"logs/{run}/{src}.log"; os.makedirs(os.path.dirname(path), exist_ok=True)
+push = os.environ.get("LOKI_PUSH_URL", "")
+with open(path, "a", buffering=1) as f:
+    for line in sys.stdin:
+        now = datetime.datetime.now(datetime.timezone.utc)
+        rec = f"ts={now.isoformat()} mono={time.monotonic():.3f} src={src} {line.rstrip()}\n"
+        f.write(rec); print(rec, end="", flush=True)
+        if push:
+            body = json.dumps({"streams": [{"stream": {"run": run, "source": src},
+                "values": [[str(int(now.timestamp() * 1e9)), rec.rstrip()]]}]}).encode()
+            req = urllib.request.Request(push, data=body,
+                headers={"Content-Type": "application/json",
+                         "Authorization": "Bearer " + os.environ["LOKI_TOKEN"]})
+            urllib.request.urlopen(req, timeout=5)
+```
+
+### 15.3 Mandatory countdown test (LLM-free verifier, no pass = no attempt)
+
+Protocol (Muhammad, verbatim intent): a random countdown runs continuously during every attempt. **First cycle = 1 s** (agent must answer fast so the attempt proceeds without delay). **Every later cycle = random 60–600 s.** At zero, the log agent is asked for the **last 5 lines of EVERY log** and must reply ASAP. An LLM-free verifier independently fetches the actual last 5 lines of every log with timestamps and compares **exact** — fabricated or stale lines fail. Gap between last line's timestamp and agent send time **≤15 s**, measured every cycle, recorded, and continuously improved (trend in ledger; regression = investigation). Exception: a source genuinely silent (no new lines) — measured instead by heartbeat-line age + source-liveness probe (§15.3.1), agreed Moos+Ins.
+
+Interface: verifier writes `logs/<run>/challenge-<n>.json` `{cycle, zero_ts, sources:[...]}`; agent replies `logs/<run>/reply-<n>.json` `{send_ts, lines:{source:[5 exact lines]}}`; verifier writes verdict to ledger and exits non-zero on any failure → harness kills lane.
+
+```python
+#!/usr/bin/env python3
+# logtest.py — LLM-free countdown verifier. Usage: RUN_ID=<id> python3 logtest.py
+import os, sys, time, json, random, datetime, subprocess, pathlib
+RUN = os.environ["RUN_ID"]; BASE = pathlib.Path(f"logs/{RUN}")
+SOURCES = ["serial-hvc1","logcat","dmesg","tombstone-anr","qemu","actions","heartbeat","loki"]
+MAX_GAP = 15.0; REPLY_TIMEOUT = 60.0
+def now(): return datetime.datetime.now(datetime.timezone.utc)
+def tail5(src):
+    if src == "loki":  # actual last 5 from Loki query API
+        out = subprocess.run(["curl","-s","-G",os.environ["LOKI_QUERY_URL"],
+            "--data-urlencode",f'query={{run="{RUN}"}}',"--data-urlencode","limit=5"],
+            capture_output=True, text=True, timeout=10).stdout
+        vals = json.loads(out)["data"]["result"][0]["values"]
+        return [v[1] for v in sorted(vals)][-5:]
+    p = BASE / f"{src}.log"
+    return p.read_text(errors="replace").splitlines()[-5:] if p.exists() else []
+def line_ts(line):
+    return datetime.datetime.fromisoformat(line.split("ts=")[1].split()[0])
+def alive(src):  # silent-source liveness probe
+    p = BASE / f"{src}.log"
+    return p.exists() and (time.time() - p.stat().st_mtime) < 900
+cycle = 0
+while True:
+    wait = 1 if cycle == 0 else random.randint(60, 600)
+    time.sleep(wait); cycle += 1
+    zero = now()
+    (BASE / f"challenge-{cycle}.json").write_text(json.dumps(
+        {"cycle": cycle, "zero_ts": zero.isoformat(), "sources": SOURCES}))
+    reply_p = BASE / f"reply-{cycle}.json"; t0 = time.monotonic()
+    while not reply_p.exists():
+        if time.monotonic() - t0 > REPLY_TIMEOUT:
+            print(f"FAIL cycle={cycle} no reply in {REPLY_TIMEOUT}s"); sys.exit(1)
+        time.sleep(0.2)
+    reply = json.loads(reply_p.read_text())
+    send_ts = datetime.datetime.fromisoformat(reply["send_ts"])
+    for src in SOURCES:
+        actual = tail5(src); claimed = reply["lines"].get(src, [])
+        if claimed != actual:
+            print(f"FAIL cycle={cycle} src={src} lines mismatch (fabricated/stale)"); sys.exit(1)
+        if actual:
+            gap = (send_ts - line_ts(actual[-1])).total_seconds()
+            silent = gap > MAX_GAP and alive(src) and src in ("tombstone-anr", "qemu")
+            if gap > MAX_GAP and not silent:
+                print(f"FAIL cycle={cycle} src={src} gap={gap:.1f}s > {MAX_GAP}s"); sys.exit(1)
+            print(f"OK cycle={cycle} src={src} gap={gap:.1f}s silent={silent}")
+    print(f"PASS cycle={cycle} wait={wait}s reply_latency={(send_ts-zero).total_seconds():.1f}s")
+```
+
+#### 15.3.1 Silent-source measurement (agreed exception)
+
+Only `tombstone-anr` and `qemu` may be genuinely silent. For them the 15 s gap is replaced by: (a) heartbeat line age ≤90 s, (b) liveness probe passes (log file exists, capture process alive, QMP `query-status` = running for qemu; `adb shell ls /data/tombstones` succeeds for tombstone-anr), (c) agent's 5 lines still exact-match actual tail. Any other source silent >15 s = FAIL, attempt halted — silence is death, not patience.
+
+### 15.4 Steps (schema)
+
+### LOG-01 — Wire all 8 captures before any lane
+- ID: LOG-01 | RUN: harness preflight, before STEP-03 lane start
+- DO: start §15.1 commands 1–8 + logfwd.py per source; dedicated log agent assigned by name in ledger
+- SOURCE: Muhammad order 2026-12-22 03:53 EET; §15.1 table
+- EXPECT: all 8 `logs/<run>/<source>.log` exist, lines arriving, Loki query returns run label
+- FALSIFY: any source missing/silent at preflight → lane must not start
+- RISK: capture overhead on TCG host — forwarder is line-buffered stdlib, measured in preflight
+- VERIFY: `ls logs/<run>/*.log | wc -l` = 8 and each tail line ts age <30 s (heartbeat <90 s)
+
+### LOG-02 — Countdown test live for whole attempt
+- ID: LOG-02 | RUN: continuous, parallel to lane, first cycle 1 s then random 60–600 s
+- DO: `RUN_ID=<run> python3 logtest.py` under harness; log agent answers each challenge ASAP with last 5 lines every source
+- SOURCE: Muhammad order 2026-12-22 03:53 EET; §15.3
+- EXPECT: every cycle PASS, gap ≤15 s per non-silent source, exact line match, gaps recorded in ledger trending down
+- FALSIFY: mismatch, gap >15 s, or no reply 60 s → verifier exits 1, harness kills lane, attempt halted, cause recorded
+- RISK: agent answering from memory instead of live tail — exact-match vs independently fetched tail catches it
+- VERIFY: ledger contains PASS line per cycle with per-source gaps; zero FAIL tolerated
+
+### LOG-03 — Instant reactions enforced
+- ID: LOG-03 | RUN: same pass as each log line, by dedicated log agent
+- DO: apply §15.1 reaction column (panic/ANR/OOM/reset/heartbeat-age/Loki-failure rules) immediately, record action + line ts in ledger
+- SOURCE: §15.1 table; anti-loop A7 (§14.5)
+- EXPECT: reaction timestamp − triggering line ts ≤15 s, same measurement as LOG-02
+- FALSIFY: triggering line present in log with no recorded reaction → attempt invalid, verdict void
+- RISK: reaction rules firing on stale replayed lines — ts prefix + mono ordering prevents
+- VERIFY: ledger reaction entries cross-checked against raw logs post-run, LLM-free grep
+
 Plan only — no fix, lane, or ROM execution until Muhammad says go.
