@@ -971,6 +971,9 @@ cycle = 0
 while True:
     wait = 1 if cycle == 0 else random.randint(60, 600)  # Muhammad countdown
     time.sleep(wait); cycle += 1; zero = time.monotonic(); canaries = {}
+    for src in SOURCES:  # cycle-start liveness gate: heartbeat age <=60s before challenge
+        age = heartbeat_age(snapshot(src)[1])
+        if age > 60.0: fail(cycle, src, f"cycle-start heartbeat age {age:.1f}s > 60s")
     for src in SOURCES:
         nonce = secrets.token_hex(8); data, lines, seq = snapshot(src)
         mode = "sidecar" if src in GUEST else "inband"
@@ -1022,6 +1025,8 @@ while True:
 ```
 
 #### 15.3.1 Silence = failure (no silent-source exception anymore)
+
+**Cycle-start liveness gate:** at the start of every cycle, before the canary challenge is issued, the verifier checks every source's heartbeat age (host `mono=` prefix) — age **>60 s = FAIL, attempt halted, no challenge issued** (a source already dead at cycle start must not be carried into another 60–600 s countdown). This 60 s gate is the cycle-entry bound only; the stricter in-cycle bound remains heartbeat age >15 s = FAIL (§15.3 tiered latency).
 
 Forwarder heartbeat (§15.2) guarantees a line at least every 10 s per source, so genuine silence no longer exists as a measurement problem: heartbeat age >15 s, missing heartbeat seq advancement between cycles, or seq gap = capture dead = FAIL, attempt halted. Quiet guest sources are measured by canary/sidecar latency exactly like busy ones. This supersedes the earlier silent-source exception.
 
@@ -1075,7 +1080,7 @@ Rules:
 2. All commands run through wrapper `announce-exec.sh <action_id> -- <cmd...>` which refuses unannounced/mismatched command (hash of exact_command), prefixes actions log lines with `action_id=`, and records start/end host monotonic+UTC. Direct shell/adb/QMP bypass = protocol violation = FAIL when detected.
 3. Log agent correlates: expected pattern in named source within window_s → record `CORRELATED action_id latency`; window expiry without effect → immediate alert + FAIL gate for that step; effect before announce_mono → strange, immediate alert.
 4. Strange/unexpected: any panic/ANR/OOM/reset/pid-churn/new tombstone/seq-gap/heartbeat-age>15s, or actions-log line without valid action_id, or guest-visible change with no matching announce in preceding window → log agent alerts Moos+Ins immediately (alert file `replies/<run>/alerts.jsonl` + Slack), lane paused/killed per §15.1 reaction, cause recorded. Unannounced action = FAIL regardless of outcome.
-5. Verifier (LLM-free) cross-checks post-cycle: every actions line action_id exists in announce.jsonl, announce_mono < exec start, ack present; mismatch = FAIL.
+5. Verifier (LLM-free) cross-checks post-cycle: every actions line action_id exists in announce.jsonl, announce_mono < exec start, ack present, and **`ack_mono >= announce_mono`** for every action (an ack timestamped before its announce is forged/clock-domain-mixed = FAIL); mismatch = FAIL. Per action `ack_latency_s = ack_mono - announce_mono` (host monotonic both ends); late = `ack_latency_s > 5` or ack missing at cycle end.
 
 6. **Bypass scan, LLM-free, after every cycle.** Any process under the lane's own cgroup, owned by an operator uid, with no `ACTION_ID` in `/proc/<pid>/environ` is `UNANNOUNCED` — recorded with pid, uid, comm and the first 200 bytes of cmdline, and a FAIL for that cycle. Exempt by comm and cmdline: `qemu-system-aarch64`, `logfwd`, the byte-counter watchdog of §15.3.3, and kernel threads. An unreadable cgroup yields `UNANNOUNCED-CANNOT-PROVE`, which fails the cycle: a check that cannot look must not report clean. The cgroup must be the lane's own — pointed at a wide root, the same scan produced two unrelated hits in testing.
 
@@ -1108,7 +1113,7 @@ Rules:
 
 Heartbeat alone is insufficient: a forwarder can heartbeat while its input pipe is stalled/dead. Independent LLM-free byte-counter watchdog per source: every 5 s record `(size, seq, sha256(last 4096 bytes))` of `logs/<run>/<source>.log` from a separate process/user than logfwd; expected advancement = at least heartbeat line every 10 s, so size+seq must advance within 15 s. No byte/seq advancement 15 s, or advancement consisting only of HEARTBEAT while capture PID/input fd dead (checked via `/proc/<logfwd-pid>/fd` + source process liveness), = verdict `STALLED_PIPE`, FAIL, lane killed. Distinguish in ledger: `CAPTURE_DEAD` (no heartbeat), `STALLED_PIPE` (heartbeat only / bytes frozen), `SOURCE_QUIET_OK` (canary/sidecar proves live read despite quiet guest).
 - **Permission separation:** `logs/` write: logfwd only; read: log agent+verifier. `replies/` write: log agent only; read: verifier+Moos/Ins. `announce/` write: Moos/Ins wrapper only; read: log agent+verifier. Verifier writes only `verdict.json`+challenge files in its own dir. Any cross-write success in preflight probe = FAIL.
-- **Verdict file mandatory:** verifier atomically writes `verdict/<run>/verdict.json` every cycle `{cycle, verdict:PASS|FAIL|STALLED_PIPE, per_source:{latency_s,advance_seq,heartbeat_age_s,bytes}, mono, utc}` (write tmp+rename). Missing, stale >cycle window, unparseable, or verifier-error verdict = FAIL, attempt halted — absence is never pass. Harness reads verdict.json, not verifier stdout/exit alone.
+- **Verdict file mandatory:** verifier atomically writes `verdict/<run>/verdict.json` every cycle `{cycle, verdict:PASS|FAIL|STALLED_PIPE, per_source:{latency_s,advance_seq,heartbeat_age_s,bytes}, ack_latency_s:{action_id:float}, late_ack_count:int, max_ack_latency_s:float|null, bypass_scan:{verdict:CLEAN|UNANNOUNCED|UNANNOUNCED-CANNOT-PROVE, hits:[{pid,uid,comm,cmd}]}, mono, utc}` (write tmp+rename). `ack_latency_s` covers every action announced in the cycle window, `late_ack_count` counts acks >5 s or missing, `max_ack_latency_s` is their maximum (null only when no action was announced); `bypass_scan` is the rule-6 scan result for that cycle — absent `ack_latency_s`/`late_ack_count`/`max_ack_latency_s`/`bypass_scan` field = unparseable verdict = FAIL. Missing, stale >cycle window, unparseable, or verifier-error verdict = FAIL, attempt halted — absence is never pass. Harness reads verdict.json, not verifier stdout/exit alone.
 
 Plan only — no fix, lane, or ROM execution until Muhammad says go.
 
