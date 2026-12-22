@@ -1,9 +1,11 @@
 name: grader
 # Moos scheduled grader (Option 2): reads Ins lane public refs unauthenticated,
 # writes moos/ack + moos/verdict in this repo. No cross-repo credential.
+# Cron minutes offset from :00/:15/:30/:45 peak: */15 produced zero scheduled
+# runs in first 2.5h (2026-12-22); off-peak minutes + this edit re-register it.
 on:
   schedule:
-    - cron: "*/15 * * * *"
+    - cron: "7,22,37,52 * * * *"
   workflow_dispatch:
 permissions:
   contents: write
