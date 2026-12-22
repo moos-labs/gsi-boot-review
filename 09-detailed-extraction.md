@@ -27,10 +27,11 @@ Inputs (plain text only, deduped across all four): `/tmp/extract-a.md` (927 item
 | workflow / ledger / check / probe code | 18 | inside host in A/B; separated here |
 | tools / versions | 7 | C inventory 11 distinct |
 | contradictions resolved | 32 | D §11 lists 20; A/B/C add more |
-| actionable steps (Ins schema) | 11 | §13 |
+| actionable steps (Ins schema) | 12 | §13 STEP-00..STEP-11 |
+| session-1 sequence | 10 | Ins §0, gates verbatim (§14.3) |
 | **Total curated items** | **260** | **3049 extract items + D ground truth** |
 
-Coverage labels: `full read`, `named omission`, `partial disclosed`, `no read claim` (stricter test: token arithmetic/file probes/header evidence). Shorthand: `D` extract-d; `08`/`04` plan/recipe; `A:` Moos round3/retry-browser; `B:` Ins; `C:` Moos API.
+Coverage labels: `full read`, `named omission`, `partial disclosed`, `no read claim` (stricter test: token arithmetic/file probes/header evidence); single authority `plans-README.md@857fdabf` — 0 `full read` rows remain after probe test, so no item below is labelled `full read`. Shorthand: `D` extract-d; `08`/`04` plan/recipe; `A:` Moos round3/retry-browser; `B:` Ins; `C:` Moos API.
 
 ## 0. Subject, goal order, proven core (extract-d)
 
@@ -79,11 +80,11 @@ Coverage labels: `full read`, `named omission`, `partial disclosed`, `no read cl
 | H-07 | `nproc` cap: `-smp 4` capped at `nproc`; values written to `qemu-resources.txt` and `qemu-cmdline.txt` | A/B convergent; RACE.md via extracts | Host truth recorded per lane | Files exist in artifact with exact values |
 | H-08 | Memory tiers: `12288` on ≥15 GB host, `6144` on ≥7 GB, `4096` below; `QEMU_MEM` overrides | A/B convergent (Ins fix `9a21f23`) | `12288` config under test (Ins edit 4); `8192` older | `qemu-resources.txt` shows tier + override source |
 | H-09 | `12 GiB guest + 1 GiB tb-size + ~0.3 GiB device/QMP = ~13.3 of 15.57 GiB, ~2.2 GiB for flash, python, artifact upload` | A named-omission/partial sources | Host RAM budget arithmetic for 12288+tb-size | OOM/swap on runner falsifies tier |
-| H-10 | `free -k \| awk '/Mem:/{print $2}'` → `host-mem-kb.txt`; `nproc` → `host-nproc.txt`; `sha256sum "${GSI_IMG_PATH}"` → `image.sha256`; `IMG_SHA="a84de5aa57503072aac70e446aab709b9c424acb47d15e1c756c6ec34ee6a9c0"` build.prop identity gate | A:`plans-moos-round3-kimi-browser.md` full read | Identity gate before launch | Hash mismatch = stop, no lane |
-| H-11 | `ps -o args= -p "${QEMU_PID}"` → `qemu-cmdline.txt`; `echo "${QEMU_PID}" > "${ROOT}/qemu.pid"`; `{ echo "smp=${SMPARG} mem=${QEMU_MEM:-8192}"; } > "${ROOT}/qemu-resources.txt"` | A kimi full read | Exact launched argv archived, not intended argv | Diff vs ledger config = drift |
-| H-12 | Stream gate: host stream proven before flash; guest stream within `600s` of reboot into image; grace `60s` tick `10s` (`e8c1ebb4`); `stream-gate host=live` milestone | A kimi full read | Kills silent-dead-stream lanes | No guest stream in 600 s = FAIL with marker |
-| H-13 | Stall kill: `<1 byte` growth in `180s` during boot (kimi lane_runner comment; code implements doom check) | A kimi full read | Dead serial ≠ slow boot | Kill recorded with last serial line |
-| H-14 | Phase doom (Ins edit 1): boot `900 s`, settle `+1800 s`, cap `2700 s`; kimi code: `if [ $(( $(date +%s) - T0 )) -gt 900 ]` → `doom uptime>900s no boot_completed`, `kill -9 "${QEMU_PID}"`, `exit 124` | Ins edit; A kimi full read; A grok named omission (`900 s`; `600 s` killed `717 s` boot) | Flat 1800 contradicted by `689/733 s` boots | Boot marker after 900 s = DOOMED, not PASS |
+| H-10 | `free -k \| awk '/Mem:/{print $2}'` → `host-mem-kb.txt`; `nproc` → `host-nproc.txt`; `sha256sum "${GSI_IMG_PATH}"` → `image.sha256`; `IMG_SHA="a84de5aa57503072aac70e446aab709b9c424acb47d15e1c756c6ec34ee6a9c0"` build.prop identity gate | A:`plans-moos-round3-kimi-browser.md` named omission | Identity gate before launch | Hash mismatch = stop, no lane |
+| H-11 | `ps -o args= -p "${QEMU_PID}"` → `qemu-cmdline.txt`; `echo "${QEMU_PID}" > "${ROOT}/qemu.pid"`; `{ echo "smp=${SMPARG} mem=${QEMU_MEM:-8192}"; } > "${ROOT}/qemu-resources.txt"` | A kimi named omission | Exact launched argv archived, not intended argv | Diff vs ledger config = drift |
+| H-12 | Stream gate: host stream proven before flash; guest stream within `600s` of reboot into image; grace `60s` tick `10s` (`e8c1ebb4`); `stream-gate host=live` milestone | A kimi named omission | Kills silent-dead-stream lanes | No guest stream in 600 s = FAIL with marker |
+| H-13 | Stall kill: `<1 byte` growth in `180s` during boot (kimi lane_runner comment; code implements doom check) | A kimi named omission | Dead serial ≠ slow boot | Kill recorded with last serial line |
+| H-14 | Phase doom (Ins edit 1): boot `900 s`, settle `+1800 s`, cap `2700 s`; kimi code: `if [ $(( $(date +%s) - T0 )) -gt 900 ]` → `doom uptime>900s no boot_completed`, `kill -9 "${QEMU_PID}"`, `exit 124` | Ins edit; A kimi named omission; A grok named omission (`900 s`; `600 s` killed `717 s` boot) | Flat 1800 contradicted by `689/733 s` boots | Boot marker after 900 s = DOOMED, not PASS |
 | H-15 | `phase=image_no_marker_yet` / `last_boot_in_progress` grace rule matching `tests-check.py`; doom `900s` for Moos comparison parity | A partial/named-omission | Grace only while image boot in progress | Grace without marker = doom evasion, reject |
 | H-16 | Dispatch-flag assertion: `test "${{ inputs.insecure_adb }}" = "on" \|\| { echo "LANE-FAIL dispatch insecure_adb=off"; exit 1; }`; `test "${{ inputs.selinux }}" = "permissive" \|\| { echo "LANE-FAIL dispatch selinux=enforcing"; exit 1; }` — four lanes died without this | A qwen partial disclosed | Lab flags must be explicit inputs | Lane fails fast before QEMU launch |
 | H-17 | Variant input enum: `control\|nodisplay\|cpu76\|gic3\|blkunsafe\|hz30\|skiagl\|nodexopt\|nohostadb\|widedisable\|resAB\|pidrearm\|vndk-noLD\|vndk-nover`, default `control`; `live_minutes` pool A `360`, pool B `60`, default `"60"` | A qwen partial disclosed | One named variable per lane, mechanically | Unknown variant `exit 2` (kimi: `FAIL unknown variant ${VARIANT}`) |
@@ -95,12 +96,12 @@ Coverage labels: `full read`, `named omission`, `partial disclosed`, `no read cl
 | H-23 | Tool verify step: `uname -a`; `command -v qemu-system-aarch64`; `qemu-system-aarch64 --version`; `"$QEMU_BIN" --version > "$RUN_DIR/qemu-version.txt"`; `qemu=%s\n` with `$(qemu-system-aarch64 --version \| head -n 1)` | A copilot partial; A/B/C | QEMU version otherwise unpinned (only claim `7.2.0`, C round2-groq) | `qemu-version.txt` in every artifact |
 | H-24 | `qemu-system-aarch64 -accel tcg,help`; `qemu-system-aarch64 --help \| grep -i tcg`; `qemu-system-aarch64 -cpu ?`; `qemu-system-aarch64 -drive help` | C API named omission/no-read-claim | Probe host QEMU capabilities before asserting flags | Flag absent in help = variant invalid on this runner |
 | H-25 | Pin both repos to commit SHA, enumerate root files, record `SHA256, path, commit` in `sources/manifest.tsv`; include dotfiles + `.github/workflows/`; stop if either repo cannot be read | A copilot partial disclosed | Reading gate before implementation | Manifest complete or no plan claims |
-| H-26 | Baseline discipline: control lane in every wave; exactly one named variable per other lane; config-hash diff enforced by ledger | `08` §4; A kimi full / qwen partial / grok named omission convergent | Kills clone-lane failure (G-28 #1) | Clone config rejected mechanically (W-10) |
+| H-26 | Baseline discipline: control lane in every wave; exactly one named variable per other lane; config-hash diff enforced by ledger | `08` §4; A kimi named-omission / qwen partial / grok named omission convergent | Kills clone-lane failure (G-28 #1) | Clone config rejected mechanically (W-10) |
 | H-27 | Wave order: Wave 1 guest stability, Wave 2 QEMU/host, Wave 3 combine winners + stability proof twice, Wave 4 realtime, drawing last | `08` §4 | Blocker is pid churn/ANR, not host flags | QEMU tuning before guest gate = out of order |
-| H-28 | Abandon-TCG: Wave1+2 exhaust with pid churn unmoved across all single variables, or boot p90 `>2×` best observed with no variable improving; also `boot_completed` not reached within `900s` on 3 consecutive baseline lanes; pid churn `>1 per 15min` on 3 consecutive | `08` §7 (DeepSeek full-read framing); A/B doom criteria | Pre-registered stop, anti-loop | Stop + report with ledger; no third identical run |
+| H-28 | Abandon-TCG: Wave1+2 exhaust with pid churn unmoved across all single variables, or boot p90 `>2×` best observed with no variable improving; also `boot_completed` not reached within `900s` on 3 consecutive baseline lanes; pid churn `>1 per 15min` on 3 consecutive | `08` §7 (DeepSeek named-omission framing); A/B doom criteria | Pre-registered stop, anti-loop | Stop + report with ledger; no third identical run |
 | H-29 | Variable failing gate twice discarded with artifact hashes; no third identical run; ledger rejects duplicate `config_sha` | `08` §7; A kimi/qwen/grok convergent | Anti-loop | Duplicate dispatch rejected |
 | H-30 | Settled lanes harvested before window expiry; lane lifetime capped; replacement only for confirmed layer-settings problem | `08` §7; D §6 (expiry `55-60m`) | Settled evidence was discarded on schedule | Harvest artifact exists before expiry |
-| H-31 | Instant reaction: watchers on serial stream / stream gate / artifact store; poll Loki `tools/loki_live.py --full --limit 2000` + Actions run list every `15 s`; Loki cap `5000 --full` | `08` §8; A gemini named omission / kimi full | Reaction recorded in ledger, not next tick | Output read when it exists |
+| H-31 | Instant reaction: watchers on serial stream / stream gate / artifact store; poll Loki `tools/loki_live.py --full --limit 2000` + Actions run list every `15 s`; Loki cap `5000 --full` | `08` §8; A gemini named omission / kimi named-omission | Reaction recorded in ledger, not next tick | Output read when it exists |
 | H-32 | Heartbeat/state per lane: `STATE.json` + `EVENTS.jsonl` + `verdict.json`, `90 s` heartbeat writer; missing heartbeat = lane presumed dead | `08` §8 (Z.ai partial disclosed) | Silence is not evidence | Stale heartbeat recorded as dead |
 | H-33 | Context carry N→N+1: next dispatch quotes ledger rows by hash, never paraphrased state | `08` §8 | Kills carried-label defect | Dispatch without hash = reject |
 | H-34 | Dispatch contract: scope + allowed paths, forbidden areas, acceptance test, checkpoint `≤15 min`, result `≤1 h`; Ins reports blockers within `15 min`, never silence; merger ≠ author | `08` §2 | One owner per deliverable, named in ledger before work | Done = tests green + diff matches brief + artifact hash |
@@ -121,7 +122,7 @@ capture 1280x800; doom phase-scoped boot 900s / settle +1800s / cap 2700s (Ins e
 
 Source: `08` §3 + `04-recipe.md`; coverage: evidence record. Why: control lane, change nothing silently. Falsifier: any deviation is one named variable vs this control.
 
-Q-02 — **Kimi lane_runner launch** (A:`plans-moos-round3-kimi-browser.md`, full read, verified):
+Q-02 — **Kimi lane_runner launch** (A:`plans-moos-round3-kimi-browser.md`, named omission per plans-README@857fdabf):
 
 ```bash
 qemu-system-aarch64 \
@@ -245,7 +246,7 @@ Q-08 — **Grok round2 launch** (A retry-browser grok, named omission): `qemu-sy
 | Q-24 | Net device: `-device virtio-net-pci,netdev=net0` (17 occ.; C 13/9) vs `-device virtio-net-device,netdev=net0` (8; C 8/7) vs `-device virtio-net,netdev=net0` | A/B/C | PCI form in pinned baseline | Guest `ip link` shows virtio net |
 | Q-25 | Input devices: `-device qemu-xhci` + `-device usb-tablet` (17 occ.) + `-device usb-kbd` (14) [baseline] vs `-device virtio-tablet-pci` (9; C 3/3) vs `-device virtio-keyboard-pci` (6; C 3/3) vs `virtio-tablet`/`virtio-keyboard`/`virtio-mouse-pci` | A/B/C; D §3 | virtio-tablet enables QMP absolute touch (IN-06), unproven | `getevent` shows device; QMP touch moves focus |
 | Q-26 | Serial/console: `-serial file:serial.log` / `-serial file:"${ROOT}/serial.log"` vs `-serial mon:stdio` (19 occ.) vs `-serial stdio` (9) vs `-monitor stdio` (8) vs `-monitor none` (4) | A/B/C | Serial log is primary evidence; stdio mixes monitor | `serial.log` archived untruncated |
-| Q-27 | hvc1: `-chardev socket,id=char_hvc1,path=$OUT/hvc1.sock,server=on,wait=off` + `-device virtio-serial-pci` (8 occ.) + `-device virtconsole,chardev=char_hvc1,name=hvc1` (kimi: `-device virtserialport,chardev=hvc1,name=hvc1`) | A zai partial / kimi full convergent | Guest root shell transport (T-01) | Command echo + result over socket |
+| Q-27 | hvc1: `-chardev socket,id=char_hvc1,path=$OUT/hvc1.sock,server=on,wait=off` + `-device virtio-serial-pci` (8 occ.) + `-device virtconsole,chardev=char_hvc1,name=hvc1` (kimi: `-device virtserialport,chardev=hvc1,name=hvc1`) | A zai partial / kimi named-omission convergent | Guest root shell transport (T-01) | Command echo + result over socket |
 | Q-28 | QMP: `-qmp unix:$OUT/qmp.sock,server=on,wait=off` / `-qmp "unix:$OUT/qmp.sock,server=on,wait=off"` / `-chardev socket,path=qmp.sock,server,nowait,id=qmp0 -mon chardev=qmp0,mode=control` | A zai partial + no-read-claim convergent | Screendump proven; input-send-event unproven | QMP greeting + `qmp_capabilities` return |
 | Q-29 | 9p share: `-virtfs "local,path=$WORKSPACE/share,mount_tag=host,security_model=none"`; guest `mount -t 9p -o trans=virtio,version=9p2000.L hostshare /mnt/host`; share `/mnt/host` | A zai partial / qwen partial; D §3 | Frame/dump export without adb | Write-probe `echo ok > /mnt/host/.wprobe` verified on share |
 | Q-30 | INVALID binder-9p: `-fsdev local,security_model=none,id=binder -device virtio-9p-pci,fsdev=binder,mount_tag=binder` + guest `mount -t binder binder /dev/binder` | A single-source | 9p cannot provide binderfs semantics | Mount fails or binder ioctls fail; do not lane |
@@ -273,8 +274,8 @@ Q-08 — **Grok round2 launch** (A retry-browser grok, named omission): `qemu-sy
 | K-11 | INVALID target: kernel `4.9`/Nokia binderfs+ashmem missing as root cause; Nokia 3.2 `<2GB RAM, 4.9 kernel` OOM/FallbackHome framing | D §11.14 (Groq/Cohere/Mistral model files) | Guest is 8–12 GB QEMU, not the phone | Any Nokia-kernel claim rejected for this subject |
 | K-12 | `androidboot.binder_thread_pool=16` (2 occ.) | A/C | Binder thread pool sizing proposal, unverified prop | `getprop` readback + restart metrics |
 | K-13 | `printk.devkmsg=on`; `oops=1`; `androidboot.panic=1` (2 occ.) | A/C single-source | Kernel log/panic visibility proposals | dmesg contains init/odsign lines |
-| K-14 | Probe files: `/proc/cmdline`, `/proc/loadavg`, `/proc/uptime` (`cut -d' ' -f1 /proc/uptime`), `/proc/config.gz` | A kimi full / qwen partial | Guest truth without framework | Values archived with uptime stamps |
-| K-15 | Settle metric: `load1 < 2.0` sustained 3 probes (`cat /proc/loadavg`, 20 s apart in kimi code); matrix `t_settle (load1<2.0 sustained 3 probes)`; settled load `~1.3`, storm `20-28` | A kimi full; D §6/§10 | Settle definition for phase doom settle budget | `metric t_settle=<s> settled=True/False` |
+| K-14 | Probe files: `/proc/cmdline`, `/proc/loadavg`, `/proc/uptime` (`cut -d' ' -f1 /proc/uptime`), `/proc/config.gz` | A kimi named-omission / qwen partial | Guest truth without framework | Values archived with uptime stamps |
+| K-15 | Settle metric: `load1 < 2.0` sustained 3 probes (`cat /proc/loadavg`, 20 s apart in kimi code); matrix `t_settle (load1<2.0 sustained 3 probes)`; settled load `~1.3`, storm `20-28` | A kimi named-omission; D §6/§10 | Settle definition for phase doom settle budget | `metric t_settle=<s> settled=True/False` |
 | K-16 | dmesg/init dumps on pid transition: `dmesg > ss-dump-$up-dmesg.txt`; `logcat -d -b kernel > ss-dump-$up-init.txt`; verified non-empty on share else `HARNESS-SS-DUMP-FAILED` | A qwen partial disclosed | Restart cause evidence, real dumps not placeholders | Files non-empty on 9p share |
 | K-17 | B kernel items 67 (12 code blocks, 55 lines) — mostly census/cmdline restatements; no Ins kernel version pinned | B counts | Absence recorded | Kernel version must be read from guest `uname -a` per lane |
 
@@ -327,9 +328,9 @@ I-03 — INVALID forms (C §0, recurrent): `export ro.vndk.version=34` (shell ex
 | ID | Exact verbatim | Source + coverage | Why | Expected / falsifier |
 |---|---|---|---|---|
 | F-01 | Pid census: `pidof system_server` every `2 s`, real dumps archived; qwen sampler writes `"$up $pids" >> ss-samples.txt`, transition → `HARNESS-SS-TRANSITION uptime=$up before=$last after=$pids` + logcat/dmesg/init dumps verified on share | A qwen partial; `08` §5/§9 | 15-min no-pid-change gate evidence | One pid 900 s; any transition FAILs stability |
-| F-02 | Pid-keyed re-arm (first guest change): on pid change drop in-flight attempt, `am start -a android.settings.SETTINGS` into new framework, log old→new pid with uptime; qwen/kimi form `am start -a android.settings.DEVICE_INFO_SETTINGS`; `HARNESS-WIN-REARM reason=pid-change new=$pids` | `08` §4/§9 (DeepSeek full-read + Grok named-omission converge); A qwen partial/kimi full | Window loop aimed at replaced framework (G-13) | Intent re-fires into new pid; churn/ANR improve vs control, else discard after 2 gate failures |
-| F-03 | Settings launch+timing: `am start -W -a android.settings.SETTINGS` grep `TotalTime`; cold `15-19s`, warm `2.3s`; R8 gate `TotalTime <20000ms` | D §6/§10; A kimi full | Settings drawn metric | `settings_ms` recorded per lane |
-| F-04 | Focus evidence raw: `dumpsys input; echo ----; dumpsys activity activities` archived full; focus line `dumpsys input \| grep -A4 FocusedWindows:; dumpsys activity activities \| grep topResumedActivity \| head -2`; bad focus set `Application Not Responding`, `NotificationShade`, `FallbackHome`, `UsbDebuggingActivity` | A qwen partial/kimi full; D §6 | Settings focused 60 continuous s; no head-6 truncation | Raw files archived; streak ≥60 s |
+| F-02 | Pid-keyed re-arm (first guest change): on pid change drop in-flight attempt, `am start -a android.settings.DEVICE_INFO_SETTINGS` into new framework (activity the only proven frame shows, `RACE.md:67` `com.android.settings/.Settings$MyDeviceInfoActivity`; plain `SETTINGS` variant rejected — different window), log old→new pid with uptime; `HARNESS-WIN-REARM reason=pid-change new=$pids` | `08` §4/§9 (DeepSeek named-omission + Grok named-omission converge); A qwen partial/kimi named-omission | Window loop aimed at replaced framework (G-13) | Intent re-fires into new pid; churn/ANR improve vs control, else discard after 2 gate failures |
+| F-03 | Settings launch+timing: `am start -W -a android.settings.SETTINGS` grep `TotalTime`; cold `15-19s`, warm `2.3s`; R8 gate `TotalTime <20000ms` | D §6/§10; A kimi named-omission | Settings drawn metric | `settings_ms` recorded per lane |
+| F-04 | Focus evidence raw: `dumpsys input; echo ----; dumpsys activity activities` archived full; focus lines untruncated: `dumpsys input \| grep -A4 FocusedWindows:` + `dumpsys activity activities \| grep topResumedActivity` (no `head` anywhere on focus path); bad focus set `Application Not Responding`, `NotificationShade`, `FallbackHome`, `UsbDebuggingActivity` | A qwen partial/kimi named-omission; D §6 | Settings focused 60 continuous s; no head-6 truncation | Raw files archived; streak ≥60 s |
 | F-05 | ANR count: `logcat -d -b events \| grep -c am_anr`; delta over window must be `0`; matrix metrics `anr_0_10`, `anr_10_30`; pass `ANR 0-10 reduced ≥50% OR t_settle reduced ≥30%, t_boot not worse >10%` | A kimi/qwen; D §10 | ANR storm quantification | `anr_delta_15min=0` for stability PASS |
 | F-06 | DISPROVEN alone: `pm disable com.android.phone` (22 occ.; C 17/9 files); baked `boot-test.yml:900-911` yet storm persisted; load collapse `26.37/21.70/14.98 → 0.50–0.89` (seq108) was config change, not proof, ANR counts unchanged | D §10/§11.20; A/B/C frequency | Phone-only disable insufficient | Never lane as sole fix; wider+earlier disabling is the variable |
 | F-07 | Wider disabling set: `pm disable com.android.server.telecom` (C 3/2), `pm disable-user com.android.phone`, `pm disable-user --user 0 com.android.phone \|\| pm disable com.android.phone`, `pm disable-user com.android.bluetooth`, `pm disable-user com.android.nfc`, `pm disable-user com.android.printspooler`, `pm disable-user com.android.telephony`, `pm disable com.android.bluetooth`; INVALID `pm disable-user --user 0 com.android.systemui` (kills UI), `pm disable phone` (not a package) | A/C inventory; `08` Wave 1 `widedisable` | First-boot load reduction, one set vs control | Pid-churn/15 min, ANR-focus minutes, time to Settings-60 s vs control |
@@ -341,11 +342,11 @@ I-03 — INVALID forms (C §0, recurrent): `export ro.vndk.version=34` (shell ex
 | F-13 | Animation settings: `settings put global window_animation_scale 0` (C 5/5 files), `transition_animation_scale 0` (C 4/4), `animator_duration_scale 0` (C 4/4); `0.0` forms | C inventory; G-09 animations 0 | Proven-config component | `settings get` readback = 0 |
 | F-14 | Provisioning settings: `settings put global device_provisioned 1; settings put secure user_setup_complete 1` + readbacks `settings get secure user_setup_complete`, `settings get global device_provisioned`; variants `settings put secure device_provisioned 1` (C 3/2), `settings put global user_setup_complete 1`, `settings put secure setup_wizard_has_run 1`, `settings put secure skip_first_usehints 1`, `settings put global development_settings_enabled 1` (C 4/4) | A qwen partial; C inventory; G-09 | Wizard/provisioning truth is settings namespace | Readback line `HARNESS-WIN-WIZARD setup_complete=1 provisioned=1` |
 | F-15 | Invented/barred settings: `settings put global input_dispatch_timeout_millis 20000` (9 occ.; C 8/4 files), `settings put global hide_error_dialogs 1` (masking, rejected), `settings put global adb_prompt 0`, `settings put global adb_enabled 1` / `secure adb_enabled 1` (triggers UsbDebuggingActivity consent, D §5), `settings put secure always_finish_activities 1` | C inventory; D §5/§10 | Existence/effect unverified; hide_error_dialogs masks ANR | Barred from stability proof; existence check first |
-| F-16 | Delayed host-adb: matrix `nohostadb (delay until WIN min>=10)`; kimi `HOSTADB_DELAY=1`; UsbDebuggingActivity modal on host adb connect to fresh userdata | D §5/§10; A kimi full | Host adb connect itself perturbs first boot | ANR/focus metrics vs immediate-adb control |
+| F-16 | Delayed host-adb: matrix `nohostadb (delay until WIN min>=10)`; kimi `HOSTADB_DELAY=1`; UsbDebuggingActivity modal on host adb connect to fresh userdata | D §5/§10; A kimi named-omission | Host adb connect itself perturbs first boot | ANR/focus metrics vs immediate-adb control |
 | F-17 | `show_ime_with_hard_keyboard`: `settings put secure … 1` (C 3/1) vs `global … 0` vs `secure … 0` | C inventory | Keyboard focus confound | One value per lane, recorded |
 | F-18 | B framework items 180 (8 code blocks, 172 lines); Ins stability definition restated: no pid change 15 min + Settings 60 s + pixels | B counts/coverage | Ins convergence on gate, guest specifics sparse | Gate identical to G-14 |
 | F-19 | `dumpsys gfxinfo` (30 occ.), `dumpsys activity processes \| grep "ANR" \| wc -l`, `dumpsys meminfo \| grep -iE "framework"`, `dumpsys activity services \| grep -iE "system_server"` | A/B/C frequency | Framework health probes | Raw archived, counts in metrics |
-| F-20 | Metrics set (matrix): `t_boot, anr_0_10, anr_10_30, t_settle, frame_ok, focus, settings_ms, pid_stable, suite line`; kimi emits `metric t_boot_done=1 framework_pid_start=… anr_start=…`, `metric t_settle=…s settled=…`, `metric anr_delta_15min=… pid_changes=… focus_good_s=…` | D §10; A kimi full | Pre-registered pass numbers | Every lane emits full set or FAILs incomplete |
+| F-20 | Metrics set (matrix): `t_boot, anr_0_10, anr_10_30, t_settle, frame_ok, focus, settings_ms, pid_stable, suite line`; kimi emits `metric t_boot_done=1 framework_pid_start=… anr_start=…`, `metric t_settle=…s settled=…`, `metric anr_delta_15min=… pid_changes=… focus_good_s=…` | D §10; A kimi named-omission | Pre-registered pass numbers | Every lane emits full set or FAILs incomplete |
 
 
 ## 6. SurfaceFlinger / HWUI / display
@@ -385,8 +386,8 @@ I-03 — INVALID forms (C §0, recurrent): `export ro.vndk.version=34` (shell ex
 | C-02 | DISPROVEN: `screencap -d 0` (26 occ. as warning) invalid Display Id seq203; `screencap -d 0 /data/local/tmp/frame.png`; `screencap -d /data/settings.png` | D §7 | Default display only | No fresh frame = falsified, already live |
 | C-03 | Host capture: `adb exec-out screencap -p > "$OUT/frame.png"`; `adb -s 127.0.0.1:5555 exec-out screencap -p` (stability_gate.py) | A grok named omission/qwen partial | Binary-safe host pull | PNG magic + IHDR check |
 | C-04 | Keep-all attempts: 18 attempts loop, `screencap -p "$OUT/attempt-$n.png"`, bytes+hash+uptime line `HARNESS-WIN-SCREENCAP attempt=$n bytes=$b hash=$h uptime=…`, copy to share if `>5000`, repeat-hash line `HARNESS-WIN-FRAME-REPEAT`, empty line `HARNESS-WIN-FRAME-EMPTY attempt=$n bytes=$b min=5000` | A qwen partial disclosed | Every attempt kept; verdict per attempt; 5000B crash guard only | 18 PNGs + lines archived; no size-only verdict |
-| C-05 | **30,000-byte floor conflict (Ins edit 3):** `tests-check.py:458` still has `30000` frame floor vs `RACE.md:86` replace order (calibrated edge-density, threshold `500`, four real artifacts as fixtures) | Ins edit; A (`30000-byte frame floor… threshold 500`) | Suite frame verdict currently size-based | Remove floor + land fixtures; until then frame PASS ≠ pixel PASS |
-| C-06 | Frame checker essentials (no-read-claim code, convergent thresholds): PNG magic `\x89PNG\r\n\x1a\n`, IHDR `struct.unpack('>IIBB', data[16:26])`, `IEND` check, IDAT zlib decompress, band edges top `5%–25%` / bottom `75%–95%`, luminosity delta `>50000`; `top_edges < 300 and bottom_edges < 300` → exit 2 `no-page`; `top > 500, bottom < 500` → exit 1 `dialog-over-page`; both `>=500` → exit 0 `clean-page`; prints `frame_exit=<code> reason=<reason>` | A:`plans-moos-round3-gemini-3.8-flash.md` no read claim; A threshold 500 convergent | Pixel judgement replacing size floor | Fixtures: wallpaper 350725B, gear 16641B, ANR dialog, Settings — each classified correctly |
+| C-05 | **30,000-byte floor conflict:** `tests-check.py:458` still gates `frame-pixel` on `png.stat().st_size > 30000` vs `RACE.md:86` replace order. Verified replacement (Ins R-06): delete size term, `frame_code, frame_reason, _ = load_frame_check().verdict(png)`, PASS iff `frame_code in (0,1)` (page drawn), FAIL `frame_code=2` (no page); `frame-dialog` still owns dialog verdict. Fixed `500` edge threshold REJECTED — see C-06 | `gsi-race/tests-check.py:458`; `tests-check-frame.py:201-205`; Ins R-06 | Suite frame verdict currently size-based | Gate: clean-page-f `PASS frame-pixel … page_exit=0`, anr-no-page `FAIL frame-pixel … page_exit=2` |
+| C-06 | **Shipped frame checker** (`gsi-race/tests-check-frame.py`): bands `(0,h//4)` + `(3h//4,h)`; per-band floor `max(16,(w-1)*(y1-y0)//2000)` = `127/127` at 1280×800; luminance step `max(5,(p95-p5)//3)`; centred-card dialog detector; prints `verdict=<pass\|fail> reason=<reason>`, exit 0 clean / 1 dialog-over-page / 2 no-page. REJECTED proposal (Gemini 3.8-flash, `no read claim`, :295-312): bands 5-25%/75-95%, delta `>50000`, both edges `>=500` → clean — verified fatal: `dialog-over-page.png` `top_edges=1924 bottom_edges=1507` (both ≥500) would exit 0 clean-page; shipped checker executed 2026-12-22 on that fixture: `page top_edges=1924 bottom_edges=1507 min_edges=127/127 verdict=page`, `verdict=fail reason=dialog-over-page`, rc=1 | `tests-check-frame.py:109-124,193-229`; `tests-fixtures-README.md` | Pixel judgement replacing size floor; 500-rule passes the ANR frame the test exists to catch | Four fixtures exact: dialog-over-page 50338B `c5c8ed13…` exit1, clean-page-f 42072B `96d564ed…` exit0, clean-page-h 42921B `86a93fd9…` exit0, anr-no-page 16917B `6fbad468…` exit2 |
 | C-07 | `check-frame.py` verdict on exact frame hash; size/sha alone never a verdict; `frame-pixel structural_only=yes` PASS + `frame-dialog frame_exit=2` FAIL (run 50829786045) | `08` §9; D §6/§11.18 | Structural ≠ Settings surface | Verdict line + hash in same-artifact triple |
 | C-08 | QMP screendump proven: `qmp.py --sock out-control/qmp.sock dump out-control/qmp-frame.ppm`; `{"execute": "screendump", "arguments": {"filename": path}}`; six QMP screendumps opened by Ins | A zai partial; D/B | Below guest, no adb | PPM opened + judged; hash recorded |
 | C-09 | Guest screencap loop every `5s` to `live.png` (`screencap /data/local/tmp/live.png`) | D §3 gemini prompt | Live view feed | Frame timestamps; stale frame = transport fail |
@@ -489,12 +490,12 @@ side=$1; run=$2; art=$3
 test -d "$art" || { echo "no artifact dir $art"; exit 2; }
 test -f "$art/serial.log" || { echo "no serial.log"; exit 2; }
 # purpose=capture: a missing PNG must FAIL inside check.py, so do not substitute a placeholder
-python3 tests/check.py --side "$side" --run "$run" \
+python3 tests-check.py --side "$side" --run "$run" \
   --artifact-dir "$art" --purpose capture --race RACE.md \
   >"$art/suite.txt" 2>&1
 rc=$?
 if test -f "$art/frame.png"; then
-  python3 tests/check-frame.py "$art/frame.png" >"$art/frame.txt" 2>&1 || true
+  python3 tests-check-frame.py "$art/frame.png" >"$art/frame.txt" 2>&1 || true
 fi
 # sha256+bytes printed for suite.txt serial.log frame.png frame.txt
 echo "suite_exit=$rc"
@@ -502,7 +503,7 @@ echo "suite_exit=$rc"
 exit "$rc"
 ```
 
-Variant invocation (A grok round2): `python3 tests/check.py --artifacts "$OUT" --purpose capture` — flag name conflict `--artifact-dir` vs `--artifacts`; verify against repo CLI before use (see step VERIFY rule).
+Variant invocation (A grok round2): `python3 tests-check.py --artifacts "$OUT" --purpose capture` — flag name conflict `--artifact-dir` vs `--artifacts`; verify against repo CLI before use (see step VERIFY rule).
 
 W-06 — Versioned guest probe (A grok named omission, from `live-cmd-214` sha256 `88883e97…f051`):
 
@@ -517,8 +518,8 @@ feed_size() { wc -c <"$1" 2>/dev/null || echo 0; }
 {
   echo "PROBE-START"
   uptime || echo 0
-  dumpsys input 2>/dev/null | grep -A4 FocusedWindows: | head -8 || echo 0
-  dumpsys activity activities 2>/dev/null | grep topResumedActivity | head -2 || echo 0
+  dumpsys input 2>/dev/null | grep -A4 FocusedWindows: || echo 0
+  dumpsys activity activities 2>/dev/null | grep topResumedActivity || echo 0
   screencap -p /data/local/tmp/frame.png || echo 0
   wc -c /data/local/tmp/frame.png || echo 0
   sha256sum /data/local/tmp/frame.png || echo 0
@@ -535,9 +536,9 @@ feed_size "$out"
 
 W-07 — Raw-archiving guest stage essentials (A qwen partial disclosed): `archive()` writes `"$OUT/$n.cmd"` + `"$OUT/$n.txt"` and copies to 9p share or emits `HARNESS-EV-FAILED $n`; binder census archive; 2 s pid census with transition dumps + re-arm (F-01/F-02); wizard clear + readback (F-14); bootanim service gate (I-07); focus raw archive (F-04); capture keep-all 18 attempts (C-04). Full text in extract-a HOST guest-stage item.
 
-W-08 — Stability gate code essentials (A qwen partial disclosed, `stability_gate.py`): `shell()` via `adb -s <addr> shell` timeout `20`, else `GATE-FAIL no transport`; `anr_count()` = `logcat -d -b events | grep -c am_anr`; `focused()` raw archived to `focus-window.txt`, bad set F-04; loop `while time.time() - t0 < 900`, pid change → `FAIL framework_pid_change`, focus streak `>=60` → `adb exec-out screencap -p`, `tests/check-frame.py gate-frame.png`, `anr_delta==0` required; emits `STABILITY-GATE {json}` + `gate.json`, exit 0 only PASS. Note: 900 s loop here is the 15-min stability window, not boot doom.
+W-08 — Stability gate code essentials (A qwen partial disclosed, `stability_gate.py`): `shell()` via `adb -s <addr> shell` timeout `20`, else `GATE-FAIL no transport`; `anr_count()` = `logcat -d -b events | grep -c am_anr`; `focused()` raw archived to `focus-window.txt`, bad set F-04; loop `while time.time() - t0 < 900`, pid change → `FAIL framework_pid_change`, focus streak `>=60` → `adb exec-out screencap -p`, `tests-check-frame.py gate-frame.png`, `anr_delta==0` required; emits `STABILITY-GATE {json}` + `gate.json`, exit 0 only PASS. Note: 900 s loop here is the 15-min stability window, not boot doom.
 
-W-09 — Kimi stability protocol essentials (A kimi full read): settle `load1 < 2.0` 3 probes 20 s apart within `1800 s`; 15-min window `deadline = time.time() + 900`, pid change → re-arm `am start -a android.settings.DEVICE_INFO_SETTINGS`; focus fields tried in order `topResumedActivity`, `FocusedWindows`, `window-displays`, `window-policy`, each archived raw; metrics F-20; `settings_ms` via `am start -W … | grep TotalTime`.
+W-09 — Kimi stability protocol essentials (A kimi named omission): settle `load1 < 2.0` 3 probes 20 s apart within `1800 s`; 15-min window `deadline = time.time() + 900`, pid change → re-arm `am start -a android.settings.DEVICE_INFO_SETTINGS`; focus fields tried in order `topResumedActivity`, `FocusedWindows`, `window-displays`, `window-policy`, each archived raw; metrics F-20; `settings_ms` via `am start -W … | grep TotalTime`.
 
 W-10 — Clone/one-variable enforcement: ledger guard W-04 + `config_sha` duplicate reject + variant diff exactly one key named `variable` (`08` §7).
 
@@ -611,6 +612,15 @@ W-18 — Harvest rule: settled lanes harvested before `55-60m` expiry; replaceme
 
 Schema per step: `ID / RUN / DO / SOURCE / EXPECT / FALSIFY / RISK / VERIFY`. **VERIFY rule: verbatim command checkable in repo or documented CLI/API at named version, else mark `unverified — needs one command on runner`.** Execution remains stopped pending Muhammad's explicit go (`08` header); steps are ready-to-run on his word, in order. RUN = lane/run identity to record in ledger (W-04 row fields).
 
+### STEP-00 — Make the suite runnable (R-07, no lane, ~3 s)
+- RUN: no lane; repo change in gsi-race, first step — nothing downstream admissible until suite imports its checker.
+- DO: two one-line edits, nothing else, no symlink, no layout restore: `tests-check.py:31` `with_name("check-frame.py")` → `with_name("tests-check-frame.py")`; `tests-run-frame-fixtures.sh:10` `"$here/check-frame.py" "$here/fixtures/$name"` → `"$here/tests-check-frame.py" "$here/tests-fixtures-$name"`.
+- SOURCE: Ins R-07 corrected file `ins-synth-002-6a2793f3.md` §0.1/§1.2; verified against gsi-race root listing (flat names only).
+- EXPECT: `sh tests-run-frame-fixtures.sh` prints exactly 4 PASS lines, rc=0: `dialog-over-page.png exit=1 verdict=fail reason=dialog-over-page`, `clean-page-f.png exit=0 verdict=pass reason=clean-page`, `clean-page-h.png exit=0 verdict=pass reason=clean-page`, `anr-no-page.png exit=2 verdict=fail reason=no-page`.
+- FALSIFY: any FAIL line or reason string differing from the four above.
+- RISK: without `:31` edit `frame-dialog` cannot import verdict — every capture lane pixel check never ran.
+- VERIFY: fixtures runner above PLUS suite-through-frame-dialog (stronger proof import works): clean fixture → `PASS frame-dialog frame_exit=0 reason=clean-page: page drawn, no centred card against its surround`; dialog fixture → `FAIL frame-dialog frame_exit=1 reason=dialog-over-page: a bright centred card sits on a drawn page` with `PASS frame-pixel bytes=50338 w=1280 h=800 structural_only=yes page_verdict=frame-dialog`. No `checks=2`/`11/11` gate — unattainable, struck. Self-test modules NOT in this gate (U-15, §14.4).
+
 ### STEP-01 — Step zero rebase + probe versioning
 - RUN: no lane; repo change, commit recorded as new baseline.
 - DO: rebase harness branches onto main `scripts/lib.sh` (`feed_size()` 813-815, blob `73e8649f`) + main `harness-win.sh` `settings_resumed` line 369; version probe W-06 in-repo.
@@ -622,21 +632,21 @@ Schema per step: `ID / RUN / DO / SOURCE / EXPECT / FALSIFY / RISK / VERIFY`. **
 
 ### STEP-02 — Remove 30,000-byte floor, land pixel fixtures
 - RUN: no lane; checker change.
-- DO: delete/replace `tests-check.py:458` `30000` floor per `RACE.md:86`; land edge-density check threshold `500` with four real artifacts as fixtures (wallpaper `350725 B` sha `9b08219e…`, gear `16641 B` sha `727f0f04…`, ANR dialog frame, Settings frame).
+- DO: delete `tests-check.py:458` `30000` size term per `RACE.md:86`; PASS condition becomes `frame_code in (0,1)` from `load_frame_check().verdict(png)` (C-05/C-06). Do NOT land fixed `500` threshold (passes dialog fixture, verified). Fixtures are the shipped four: clean-page-f 42072B `96d564ed…`, clean-page-h 42921B `86a93fd9…`, dialog-over-page 50338B `c5c8ed13…`, anr-no-page 16917B `6fbad468…` (`tests-fixtures-README.md`). Wallpaper/gear are NOT fixtures.
 - SOURCE: Ins edit 3; C-05/C-06; D §6.
-- EXPECT: fixtures classified clean/dialog/no-page correctly; size-only PASS impossible.
-- FALSIFY: gear/wallpaper classified as Settings page.
+- EXPECT: `PASS frame-pixel … page_exit=0` on clean-page-f, `FAIL frame-pixel … page_exit=2` on anr-no-page; size-only PASS impossible.
+- FALSIFY: dialog-over-page classified clean-page, or any fixture exit ≠ README table.
 - RISK: threshold calibrated on wrong size (1280x800 only, S-01).
-- VERIFY: `python3 tests/check-frame.py <fixture.png>; echo $?` per fixture — checkable in repo once landed; until then `unverified — needs one command on runner`.
+- VERIFY: `sh tests-run-frame-fixtures.sh` (4 PASS exact reasons, rc=0) + `python3 tests-check-frame.py <fixture.png>; echo $?` per fixture — checkable in repo (flat root paths).
 
-### STEP-03 — Control lane on post-rebase baseline, 12288 under test
+### STEP-03 — Control lane on post-rebase baseline, 8192 (historical comparability)
 - RUN: `variant=control`, ledger row with `config_sha`, parent = STEP-01 commit.
-- DO: launch Q-02/Q-03 shape, `-m 12288`, ramfb, phase doom boot `900 s`/settle `+1800 s`/cap `2700 s`; archive `qemu-cmdline.txt`, `qemu-resources.txt`, `qemu-version.txt`, `serial.log`, probe raw, frames keep-all.
+- DO: ledger preflight first (STEP-11 DO pulled forward: admit guard + `config_sha` row before any lane, so enforcement precedes lanes it guards); launch Q-02/Q-03 shape, `-m 8192` control (12288 = STEP-08 wave-2 named variable only), ramfb, phase doom boot `900 s`/settle `+1800 s`/cap `2700 s`; archive `qemu-cmdline.txt`, `qemu-resources.txt`, `qemu-version.txt`, `serial.log`, probe raw, frames keep-all.
 - SOURCE: Ins edits 1/2/4; Q-01..Q-03; H-14.
 - EXPECT: `boot_completed=1` ≤900 s; milestones G-12 shape; same-artifact triple W-12.
 - FALSIFY: doom kill, clone config, missing artifact file.
-- RISK: 12288+tb-size host RAM budget H-09.
-- VERIFY: `grep -c boot_completed=1 serial.log` + suite feed W-05 — checkable in repo; `check.py` flag spelling X-28 `unverified — needs one command on runner` (`python3 tests/check.py --help`).
+- RISK: tb-size host RAM budget H-09 (12288 variant in STEP-08).
+- VERIFY: `grep -c boot_completed=1 serial.log` + suite feed W-05 — checkable in repo; `check.py` flag spelling X-28 `unverified — needs one command on runner` (`python3 tests-check.py --help`).
 
 ### STEP-04 — Binderfs census (cheapest check 1)
 - RUN: inside STEP-03 lane live shell, no new lane.
@@ -654,12 +664,12 @@ Schema per step: `ID / RUN / DO / SOURCE / EXPECT / FALSIFY / RISK / VERIFY`. **
 - EXPECT: necessity settled either way.
 - FALSIFY: removed lane boots equally → necessity falsified.
 - RISK: LD-export ablation is separate variable (`vndk-noLD`), do not bundle.
-- VERIFY: ledger `admit()` diff = `["variable"]` W-04 — checkable in repo.
+- VERIFY: ledger `admit()` diff = `["variable"]` W-04 — `unverified — needs the code landed first` (`admit()` is Qwen/Grok plan code, in neither repo).
 
 ### STEP-06 — Pid-keyed re-arm lane (Wave 1 lane 1)
 - RUN: `variant=pidrearm` vs same-wave control.
-- DO: F-01 census 2 s + F-02 re-arm `am start -a android.settings.SETTINGS` on pid change, dumps on transition.
-- SOURCE: `08` §4 Wave 1.1; DeepSeek full-read + Grok named-omission.
+- DO: F-01 census 2 s + F-02 re-arm `am start -a android.settings.DEVICE_INFO_SETTINGS` on pid change, dumps on transition.
+- SOURCE: `08` §4 Wave 1.1; DeepSeek named-omission + Grok named-omission.
 - EXPECT: intent re-fires into new pid; churn/ANR metrics improve vs control.
 - FALSIFY: no re-fire, or churn unchanged → discard after 2 gate failures.
 - RISK: re-arm loop amplifies load; bound attempts, log each.
@@ -690,7 +700,7 @@ Schema per step: `ID / RUN / DO / SOURCE / EXPECT / FALSIFY / RISK / VERIFY`. **
 - EXPECT: `STABILITY-GATE {"status":"PASS",…}` twice.
 - FALSIFY: any pid change/ANR frame/non-Settings pixels.
 - RISK: 30,000 floor (STEP-02) must land first or PASS is size PASS.
-- VERIFY: `python3 stability_gate.py <serial> --adb 127.0.0.1:5555` — checkable in repo once landed.
+- VERIFY: `python3 stability_gate.py <serial> --adb 127.0.0.1:5555` — `unverified — needs the code landed first` (Qwen plan code, not in repo).
 
 ### STEP-10 — Realtime proof (Wave 4)
 - RUN: stable lane only.
@@ -702,13 +712,13 @@ Schema per step: `ID / RUN / DO / SOURCE / EXPECT / FALSIFY / RISK / VERIFY`. **
 - VERIFY: IN-02 verbatim shell sequence — checkable on guest; QMP `input-send-event` documented QEMU QMP API, axis range `unverified — needs one command on runner` (`getevent -lp` in guest).
 
 ### STEP-11 — Ledger/heartbeat enforcement live
-- RUN: every lane from STEP-03 on.
+- RUN: preflight inside STEP-03, then every lane from STEP-03 on (not after lanes it guards).
 - DO: W-04 admit guard, W-10 clone reject, H-32 heartbeat `STATE.json`/`EVENTS.jsonl`/`verdict.json` 90 s, H-33 hash-quoted dispatches.
 - SOURCE: `08` §7/§8; A kimi/qwen/grok/zai convergent.
 - EXPECT: duplicate `config_sha` rejected in self-test `LEDGER_SELFTEST_OK` reproduced, not claimed.
 - FALSIFY: clone lane admitted.
 - RISK: Ins ledger bugs X-29 if copied.
-- VERIFY: `python3 ledger.py plan --ledger state/attempts.jsonl --spec spec.json` — checkable in repo once landed; before that `unverified — needs one command on runner`.
+- VERIFY: `python3 ledger.py plan --ledger state/attempts.jsonl --spec spec.json` — `unverified — needs the code landed first` (Grok plan code, CLI only in plan file).
 
 
 ## Appendix A — Extract A sources + coverage (Moos round-3 + retry-browser, 927 items)
@@ -716,7 +726,7 @@ Schema per step: `ID / RUN / DO / SOURCE / EXPECT / FALSIFY / RISK / VERIFY`. **
 | Source file | Coverage | Items |
 |---|---|---:|
 | `plans-moos-retry-copilot-browser.md` | partial disclosed | 9 |
-| `plans-moos-retry-deepseek-browser.md` | named omission (08: full read 22 chunks, verified) | 104 |
+| `plans-moos-retry-deepseek-browser.md` | named omission | 104 |
 | `plans-moos-retry-gemini-browser.md` | named omission | 26 |
 | `plans-moos-retry-grok-browser.md` | named omission | 95 |
 | `plans-moos-retry-poe-claude-browser.md` | no read claim (549 B failure, 0 items) | 0 |
@@ -726,7 +736,7 @@ Schema per step: `ID / RUN / DO / SOURCE / EXPECT / FALSIFY / RISK / VERIFY`. **
 | `plans-moos-round3-cohere-command-a-reasoning-08-2025.md` | no read claim | 1 |
 | `plans-moos-round3-gemini-3.8-flash.md` | no read claim | 80 |
 | `plans-moos-round3-groq-qwen3.8-27b.md` | no read claim | 63 |
-| `plans-moos-round3-kimi-browser.md` | named omission (08: full read, verified) | 84 |
+| `plans-moos-round3-kimi-browser.md` | named omission | 84 |
 | `plans-moos-round3-nvidia-nemotron-3.5-super-vl-120b.md` | no read claim | 63 |
 | `plans-moos-round3-openrouter-glm-5.3-free.md` | no read claim | 84 |
 | `plans-moos-round3-openrouter-nemotron-3.5-super-vl-free.md` | no read claim | 63 |
@@ -759,8 +769,8 @@ Layer pool B: host 635 (159 code/476 lines), QEMU 87 (8/79), kernel 67 (12/55), 
 | `plans-ins-round2-chatgpt.md` | 45456 | 1847 | 0 | round2 browser, claims read, unverified |
 | `plans-ins-round2-cohere-command-a-plus-05-2026.md` | 29154 | 524 | 11 | round2 API, RACE.md whole |
 | `plans-ins-round2-cohere.md` | 10013 | 194 | 7 | round2 API, RACE.md whole |
-| `plans-ins-round2-deepseek.md` | 34617 | 391 | 0 | round2 API, RACE.md whole |
-| `plans-ins-round2-gemini.md` | 22482 | 457 | 0 | round2 API, RACE.md whole |
+| `plans-ins-round2-deepseek.md` | 34617 | 391 | 0 | round2 browser (chat.deepseek.com); RACE.md not supplied, not read; answered from seven review files |
+| `plans-ins-round2-gemini.md` | 22482 | 457 | 0 | round2 browser (gemini.google.com); RACE.md not supplied, not read; said it could not reach either repo |
 | `plans-ins-round2-grok.md` | 17347 | 259 | 0 | round2 browser, checked/holds |
 | `plans-ins-round2-groq.md` | 25910 | 541 | 7 | round2 API, RACE.md not supplied (8000 TPM) |
 | `plans-ins-round2-nvidia-qwen4-35b-a3b.md` | 35885 | 336 | 6 | round2 API, RACE.md whole |
@@ -769,11 +779,11 @@ Layer pool B: host 635 (159 code/476 lines), QEMU 87 (8/79), kernel 67 (12/55), 
 | `plans-ins-round3-cloudflare-gpt-oss-120b.md` | 28136 | 490 | 8 | round3 API, RACE.md NOT supplied |
 | `plans-ins-round3-cloudflare-llama-3.3-70b-instruct-fp8-fast.md` | 2175 | 25 | 0 | round3 API, RACE.md NOT supplied |
 | `plans-ins-round3-cohere-command-a-plus-05-2026.md` | 22070 | 365 | 7 | round3 API, RACE.md whole 305701B |
-| `plans-ins-round3-deepseek.md` | 16363 | 297 | 0 | round3 API, RACE.md NOT supplied |
+| `plans-ins-round3-deepseek.md` | 16363 | 297 | 0 | round3 browser (chat.deepseek.com); skeleton only, states repos cannot be read |
 | `plans-ins-round3-grok.md` | 16248 | 307 | 0 | round3 browser, fabricated flagged |
 | `plans-ins-round3-groq-gpt-oss-120b.md` | 28242 | 535 | 7 | round3 API, RACE.md NOT supplied |
 | `plans-ins-round3-mistral.md` | 14883 | 331 | 0 | round3 browser, fabricated flagged |
-| `plans-ins-round3-perplexity.md` | 2154 | 27 | 0 | round3 API, RACE.md NOT supplied |
+| `plans-ins-round3-perplexity.md` | 2154 | 27 | 0 | round3 browser anonymous; refused honestly, no plan |
 | `plans-ins-round4-README.md` | 8060 | 58 | 0 | round4 meta |
 | `plans-ins-round4-browser-outcomes.md` | 1289 | 15 | 0 | round4 meta, zero browser answers |
 | `plans-ins-round4-cloudflare-gpt-oss-120b.md` | 12723 | 116 | 1 | round4 API bundle_cf 34/109 files 414532B RACE.md whole |
@@ -797,14 +807,14 @@ Layer pool B: host 635 (159 code/476 lines), QEMU 87 (8/79), kernel 67 (12/55), 
 
 ## 14. Ins INS-SYNTH-002 merge (verified + decisions)
 
-Source: Slack file `ins-synth-002-02dee65b.md` 49,687 B, 762 lines, 30 blocks (downloaded via bot helper, byte-exact). Best detailed items merged here; full Ins file remains the block-level source.
+Source: Slack file `ins-synth-002-6a2793f3.md` 51,417 B, 30 blocks, corrected reissue superseding both earlier copies (downloaded via bot helper, byte-exact 51,417 B; Ins reports 795 lines, downloaded copy counts 797 newline-terminated lines — byte count is the authority). Best detailed items merged here; full Ins file remains block-level source.
 
 ### 14.1 Suite import claim — VERIFIED by Moos against gsi-race
 
 - `tests-check.py:31`: `path = pathlib.Path(__file__).with_name("check-frame.py")` — but repo root contains `tests-check-frame.py`, no `check-frame.py`. Suite cannot import its frame checker as shipped. **True.**
 - `tests-check.py:458`: `png.stat().st_size > 30000` frame floor still present vs `RACE.md:86` replace order. **True, unresolved.**
 - Second break (Ins, applied+ran): `tests-run-frame-fixtures.sh:10` calls `check-frame.py` + `fixtures/$name`; actual: `tests-check-frame.py` + `tests-fixtures-$name` at root.
-- **Decision: two one-line fixes, no symlink, no layout restore.** Step-1 gate = fixtures runner 4/4 PASS exact reasons: `dialog-over-page exit=1`, `clean-page-f exit=0`, `clean-page-h exit=0`, `no-page exit=2`, `rc=0`.
+- **Decision: two one-line fixes, no symlink, no layout restore** (`tests-check.py:31` import → `tests-check-frame.py`; `tests-run-frame-fixtures.sh:10` checker+fixture paths → flat root names). Step-1 gate = fixtures runner 4/4 PASS exact reasons (`dialog-over-page exit=1`, `clean-page-f exit=0`, `clean-page-h exit=0`, `anr-no-page exit=2`, `rc=0`) PLUS suite-through-frame-dialog: clean `PASS frame-dialog frame_exit=0 reason=clean-page…`, dialog `FAIL frame-dialog frame_exit=1 reason=dialog-over-page…` + `PASS frame-pixel bytes=50338 w=1280 h=800 structural_only=yes page_verdict=frame-dialog`. No `checks=2`/`11/11` gate (unattainable, struck).
 - Self-test modules (`tests-test_frame_pixel_dims.py`, `tests-test_require_frame.py`): expect `tests/` layout (`ROOT=parents[1]`, `tests/check.py`), `require_frame` caps 7/11, missing `serial.log` fixture → quarantined `unverified — needs the missing serial.log fixture`, NOT a gate.
 
 ### 14.2 Decisions (Moos lead)
@@ -818,7 +828,7 @@ Source: Slack file `ins-synth-002-02dee65b.md` 49,687 B, 762 lines, 30 blocks (d
 
 ### 14.3 Session-1 sequence (Ins §0, gates verbatim)
 
-1. R-07 suite fix → fixtures 4/4 PASS exact reasons, rc=0 (corrected gate §14.1)
+1. R-07 suite fix (STEP-00) → fixtures 4/4 PASS exact reasons rc=0 + suite-through-frame-dialog clean PASS `frame_exit=0` / dialog FAIL `frame_exit=1`, `page_verdict=frame-dialog` (§14.1)
 2. R-06 30,000-byte floor → `clean-page-f PASS page_exit=0; anr-no-page FAIL page_exit=2`
 3. B-02 rebase → grep `feed_size` lines 813/814/815, `settings_resumed` 369
 4. S-02 raw focus probe → `topResumedActivity`+`FocusedWindows` naming `com.android.settings`, 30 consecutive 2s samples
@@ -831,10 +841,38 @@ Source: Slack file `ins-synth-002-02dee65b.md` 49,687 B, 762 lines, 30 blocks (d
 
 Everything outside: DO NOT RUN YET.
 
-### 14.4 Quarantined values (Ins U-01..U-14, unverified — needs one command on runner)
+### 14.4 Quarantined values (Ins U-01..U-15, unverified — needs one command on runner)
 
-`tb-size=1024` units; `-cpu cortex-a76/a57/max,sve=off`; `gic-version=3`; `cache=unsafe,aio=io_uring,num-queues=4`; `debug.hwui.renderer skiagl`, `peak_refresh_rate 30`, `pm.dexopt.first-boot verify`; `ro.config.low_ram true`; `androidboot.panic=1`; `ro.hw_timeout_multiplier 20`; `wm size 800x500 density 120`; `wm density 240`; host sysctls dirty_ratio/swappiness; 0.1s poll/inotifywait; Ins ledger code json.load-on-JSONL bug; QMP socat input tap. Each promoting command in Ins §2 table.
+`tb-size=1024` units; `-cpu cortex-a76/a57/max,sve=off`; `gic-version=3`; `cache=unsafe,aio=io_uring,num-queues=4`; `debug.hwui.renderer skiagl`, `peak_refresh_rate 30`, `pm.dexopt.first-boot verify`; `ro.config.low_ram true`; `androidboot.panic=1`; `ro.hw_timeout_multiplier 20`; `wm size 800x500 density 120`; `wm density 240`; host sysctls dirty_ratio/swappiness; 0.1s poll/inotifywait; Ins ledger code json.load-on-JSONL bug; QMP socat input tap. Each promoting command in Ins §2 table. **U-15:** self-test modules `tests-test_frame_pixel_dims.py`/`tests-test_require_frame.py` quarantined, NOT a gate — resolve `ROOT=parents[1]`, `CHECK=ROOT/"tests"/"check.py"`, cap 7/11, missing `serial.log` fixture. **Flat naming SETTLED deliberate:** Muhammad order 2026-12-22 01:42 EET, all files in both repos root-only, no subfolders — flat `tests-*.py`/`tests-fixtures-*.png` is the publishing convention, not packaging error; no layout restore, no symlink. Consequence: self-tests are dead code as shipped (path logic assumes `tests/`); reviving them requires rewriting their path logic + shipping `serial.log` fixture as a separate deliberate change, not session-1 work.
 
 ### 14.5 Split + anti-loop (Ins §4, adopted)
 
 One writer per artifact; checkpoints C0 preflight→C7 verdict enum; merge gates G1 one variable/check per PR, G2 config_sha+artifact+suite line, G3 fixture that fails, G4 author≠merger, G5 lane at head, G6 locator per claim; anti-loop A1 config-diff dispatch refusal, A4 two identical failure signatures = dead, A5 no retry same config_sha, A7 serial <1B/180s SIGKILL; stop S1 two control failures in 900s, S2 three variants same uptime band = inherent TCG+image.
+
+### 14.6 Ins review of 09 — disposition (4 edits + review file, each folded/rejected with evidence)
+
+Review sources: Slack thread `1797902320.374249` four edits; file `review-09-eb9d0f79.md` 9,287 B downloaded byte-exact via bot helper (20 entries). C-06 verified first by Moos before folding: shipped checker executed on `dialog-over-page.png` → `top_edges=1924 bottom_edges=1507 min_edges=127/127`, `verdict=fail reason=dialog-over-page`, rc=1; 500-rule would exit 0 — **folded, blocking**.
+
+| Finding | Disposition | Evidence |
+|---|---|---|
+| No STEP-00, suite fix appendix-only | Folded: STEP-00 inserted before STEP-01 | §13; R-07 §14.1 |
+| STEP-03 control `-m 12288` contradicts decision | Folded: control 8192, 12288 STEP-08 variable | §14.2 decision table |
+| STEP-02 VERIFY `tests/check-frame.py` non-existent | Folded: flat `tests-check-frame.py` + fixtures runner | gsi-race root listing |
+| Two coverage label sets disagree | Folded: `plans-README.md@857fdabf` single authority, all `full read` shorthand → `named omission`, superseded annotations removed | probe test, 0 full-read rows |
+| Appendix B routes round2 deepseek/gemini, round3 deepseek/perplexity | Folded: browser routes, RACE.md not supplied / refused | plans-ins-round2/3-README route tables |
+| C-06 thresholds not in checker; 500-rule passes dialog | Folded: C-05/C-06/STEP-02 rewritten shipped constants, 500 rejected | executed checker rc=1, edges 1924/1507 |
+| STEP-02 wrong four fixtures | Folded: shipped four with bytes/sha | tests-fixtures-README.md |
+| W-05 `tests/check.py`+`tests/check-frame.py` copyable block | Folded: flat root names | gsi-race root |
+| §14 header superseded file; U-01..U-14 | Folded: corrected file named, U-01..U-15 | §14 header/14.4 |
+| F-02 vs STEP-06 intent mismatch | Folded: `DEVICE_INFO_SETTINGS` both | RACE.md:67 proven frame activity |
+| W-06 head truncation vs F-04 | Folded: heads dropped W-06 + F-04 | 02-failures M-5 |
+| C-05 vs STEP-02 two different fours | Folded: fixtures README four everywhere | C-05/C-06/STEP-02 |
+| STEP-05/09/11 VERIFY repo-checkable plan code | Folded: `unverified — needs the code landed first` | admit/stability_gate/ledger in neither repo |
+| STEP-02 missing verified replacement condition | Folded: `frame_code in (0,1)` condition + gate lines | tests-check.py:458, checker :201-205 |
+| Counts table no session-1 row | Folded: row added | §14.3 |
+| Ledger arrives after lanes | Folded: STEP-11 DO pulled into STEP-03 preflight | config_sha dependency |
+| Corrected INS-SYNTH-002 (R-07 two diffs, step-1 gate, U-15) | Folded §14.1/14.3/14.4 + STEP-00 | file 51,417 B byte-exact |
+| Flat naming deliberate? | Settled deliberate, root-only order 2026-12-22 01:42 EET; self-tests dead code as shipped, U-15 | §14.4 |
+| `checks=2`/`11/11` suite gate | Rejected/struck: unattainable; gate is fixtures 4/4 + frame-dialog lines | STEP-00/§14.1 |
+
+Plan only — no fix, lane, or ROM execution until Muhammad says go.
