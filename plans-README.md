@@ -94,8 +94,8 @@ no drift/loops/waste; instant reading / immediate reactions.
 
 | File | Model | Size | Coverage | Blob | RACE.md portion received |
 |---|---|---|---|---|---|
-| moos/round2-gemini-3.1-flash-lite.md | gemini-3.1-flash-lite | 5887 B | full read | blob 68c87aee0d1f | RACE.md FULL text, all 305487 chars, no truncation |
-| moos/round2-gemini-3-flash-preview.md | gemini-3-flash-preview | 9099 B | full read | blob 7404ec10dd2c | RACE.md FULL text, all 305487 chars, no truncation |
+| moos/round2-gemini-3.1-flash-lite.md | gemini-3.1-flash-lite | 5887 B | named omission | blob 68c87aee0d1f | RACE.md FULL text, all 305487 chars, no truncation; probe P1-P5 all absent; input was README+01..07+RACE only, evidence files never fed |
+| moos/round2-gemini-3-flash-preview.md | gemini-3-flash-preview | 9099 B | named omission | blob 7404ec10dd2c | RACE.md FULL text, all 305487 chars, no truncation; probe P1-P5 all absent; input was README+01..07+RACE only, evidence files never fed |
 | moos/round2-cohere-command-a-03-2025.md | command-a-03-2025 | 8579 B | named omission | blob 114aefb4d744 | RACE.md verbatim head chars 0..90000 + verbatim latest tail chars 215487..305487 of 305487 total; middle chars 90000..215487 omitted for context limits |
 | moos/round2-cloudflare-llama-3.3-70b.md | @cf/meta/llama-3.3-70b-instruct-fp8-fast | 7105 B | named omission | blob 6daea55f77b1 | RACE.md verbatim head chars 0..30000 + verbatim latest tail chars 275487..305487 of 305487 total; middle chars 30000..275487 omitted for context limits |
 | moos/round2-cloudflare-qwen2.5-coder-32b.md | @cf/qwen/qwen2.5-coder-32b-instruct | 10204 B | named omission | blob fac837ecedb2 | RACE.md verbatim head chars 0..30000 + verbatim latest tail chars 275487..305487 of 305487 total; middle chars 30000..275487 omitted for context limits |
@@ -147,7 +147,7 @@ unverified until tested on a lane.
 | moos/round3-groq-qwen3.8-27b.md | qwen/qwen3.8-27b (Groq) | 19304 B | no read claim | blob 1c3d829de5a1 | RACE.md head 2.5k + tail 2.5k (ITPM limit), middle omitted | verified: frame sha, pid churn, run id, citations |
 | moos/round3-cohere-command-a-reasoning-08-2025.md | command-a-reasoning-08-2025 (Cohere) | 6401 B | no read claim | blob e2524f061239 | RACE.md FULL | ⚠ short answer; citations present but no distinctive values quoted — read unverified |
 | moos/round3-cloudflare-llama-4-scout.md | @cf/meta/llama-4-scout-17b-16e-instruct (Workers AI) | 5577 B | no read claim | blob 70afd5e4f859 | RACE.md head 40k + tail 40k, middle omitted | ⚠ no distinctive values or file citations — read unverified, generic |
-| moos/round3-kimi-browser.md | K2.8 Preview High (Kimi browser; recorded in file header as "K2.8 Preview Max" — see naming note below; K3.1 Pro refused free capacity) | 81340 B | full read | blob 165f465dc903 | both repo links, claims full read | verified: frame+gear sha, pid churn, run id, ANR focus, citations |
+| moos/round3-kimi-browser.md | K2.8 Preview High (Kimi browser; recorded in file header as "K2.8 Preview Max" — see naming note below; K3.1 Pro refused free capacity) | 81340 B | named omission | blob 165f465dc903 | both repo links, claims full read | verified: frame+gear sha, pid churn, run id, ANR focus, citations; probe P4 present, P1/P2/P3/P5 absent |
 | moos/round3-chatgpt-browser.md | ChatGPT (browser, free; model not displayed) | 1820 B | named omission | — | both repo links; root docs + 01-07 + RACE.md read, nested tests/tools/evidence dirs not inspected | condensed archive, not verbatim; full chat linked in file |
 | moos/round3-qwen-browser.md | Qwen browser, Thinking mode (recorded in file header as "Qwen4-Max" — see naming note below) | 77318 B | partial disclosed | blob 7ce32e644f89 | both repo links; honest partial: gsi-race full, ~45 plan files skimmed; model states both repos downloaded in full at pinned commits | verified: frame sha, pid churn, run id, ANR focus, citations; full verbatim answer from chat export |
 
@@ -183,8 +183,18 @@ Failures recorded honestly (top models retried, fallbacks taken in order):
 > downgraded to `no read claim` under this test (their headers state the
 > portion pasted but carry no usage/token arithmetic) — this does not
 > retract the portion/verification columns, only the coverage label.
-> **Probe verification pending:** Ins will generate a probe set to
-> re-test read claims; labels will be revised from probe results.
+> **Probe verification applied (Ins P1-P5, 2026-12-22):** P1/P2 = last lines of
+> RACE.md (495/497); P3 = Workers AI completion id in
+> evidence-model-fanout-mine-model-consult-workersai-groq-20261221.md
+> (479 lines, string present); P4 = `am_anr` in evidence-probe-live-cmd-214.txt;
+> P5 = `ok in 10.1s, 2402 chars` in evidence-model-fanout-cohere.status.
+> All five strings verified present in the repos before use. None of the
+> 10 former `full read` rows reproduces P3+P4+P5 (Kimi/Groq/Gemini-lite
+> reproduce P4 only), so all 10 are downgraded to `named omission` with
+> the missed probes named per row. Note: API retry rows were fed a core
+> bundle excluding evidence files, and round-2 rows only README+01..07+
+> RACE.md — probe absence there proves input scope, not model failure;
+> DeepSeek was fed everything and still reproduces none.
 
 ## Round 3 addendum + Retry round (2026-12-22)
 
@@ -200,23 +210,23 @@ Per Muhammad (2026-12-22 01:50 EET): root-only placement, zip/core bundles as fe
 
 | File | Model | Coverage | Verdict |
 |---|---|---|---|
-| `plans-moos-retry-cohere-command-a-03-2025.md` | command-a-03-2025 (Cohere) | full read | 15013 B; full bundle; verified; improved |
-| `plans-moos-retry-cohere-command-a-reasoning-08-2025.md` | command-a-reasoning-08-2025 (Cohere) | full read | 8731 B; full bundle; weak; no improvement |
+| `plans-moos-retry-cohere-command-a-03-2025.md` | command-a-03-2025 (Cohere) | named omission | 15013 B; full bundle; verified; improved; probe P1-P5 all absent; core bundle excluded evidence files |
+| `plans-moos-retry-cohere-command-a-reasoning-08-2025.md` | command-a-reasoning-08-2025 (Cohere) | named omission | 8731 B; full bundle; weak; no improvement; probe P1-P5 all absent; core bundle excluded evidence files |
 | `plans-moos-retry-cloudflare-llama-4-scout.md` | llama-4-scout (Cloudflare Workers AI) | named omission | 7067 B; read proven; plan weak |
 | `plans-moos-retry-cloudflare-gpt-oss-120b.md` | gpt-oss-120b (Cloudflare Workers AI) | named omission | 33606 B; strongest of the group; truncates |
 | `plans-moos-retry-cloudflare-mistral-small-3.1.md` | mistral-small-3.1 (Cloudflare Workers AI) | named omission | 18572 B; read proven |
 | `plans-moos-retry-cloudflare-llama-3.3-70b.md` | llama-3.3-70b (Cloudflare Workers AI) | no read claim | 1706 B; failure record — 429 quota; retry pending next UTC day |
 | `plans-moos-retry-cloudflare-qwen2.5-coder-32b.md` | qwen2.5-coder-32b (Cloudflare Workers AI) | no read claim | 1696 B; failure record — 429 quota; retry pending next UTC day |
 | `plans-moos-retry-groq-qwen3.8-27b.md` | qwen3.8-27b (Groq) | named omission | 63082 B; 87% fed; partial plan; old kept |
-| `plans-moos-retry-groq-gpt-oss-120b.md` | gpt-oss-120b (Groq) | full read | 128720 B; 100% extraction, no synthesis; TPD notes kept |
-| `plans-moos-retry-nvidia-nemotron-3.5-super-vl-120b-a12b.md` | nemotron-3.5-super-vl-120b-a12b (NVIDIA) | full read | 54628 B; reasoning-only, not a plan |
-| `plans-moos-retry-gemini-gemini-3.1-flash-lite.md` | gemini-3.1-flash-lite (Gemini) | full read | 6525 B; weak; no improvement |
-| `plans-moos-retry-gemini-gemini-3-flash-preview.md` | gemini-3-flash-preview (Gemini) | full read | 15722 B; improved |
+| `plans-moos-retry-groq-gpt-oss-120b.md` | gpt-oss-120b (Groq) | named omission | 128720 B; 100% extraction, no synthesis; TPD notes kept; probe P4 present, P1/P2/P3/P5 absent; core bundle excluded evidence files |
+| `plans-moos-retry-nvidia-nemotron-3.5-super-vl-120b-a12b.md` | nemotron-3.5-super-vl-120b-a12b (NVIDIA) | named omission | 54628 B; reasoning-only, not a plan; probe P1-P5 all absent; core bundle excluded evidence files |
+| `plans-moos-retry-gemini-gemini-3.1-flash-lite.md` | gemini-3.1-flash-lite (Gemini) | named omission | 6525 B; weak; no improvement; probe P4 present, P1/P2/P3/P5 absent; core bundle excluded evidence files |
+| `plans-moos-retry-gemini-gemini-3-flash-preview.md` | gemini-3-flash-preview (Gemini) | named omission | 15722 B; improved; probe P1-P5 all absent; core bundle excluded evidence files |
 | `plans-moos-retry-gemini-browser.md` | Gemini (browser) | named omission | 21972 B; keep — supersedes prior |
 | `plans-moos-retry-copilot-browser.md` | Copilot (browser) | partial disclosed | 13784 B; preliminary partial; Copilot dropped per Muhammad |
 | `plans-moos-retry-poe-claude-browser.md` | Claude via Poe (browser) | no read claim | 549 B; honest failure — points exhausted; parked |
 | `plans-moos-retry-grok-browser.md` | Grok (browser) | named omission | 82381 B; keep — supersedes fabricated prior; RACE indexed partial |
-| `plans-moos-retry-deepseek-browser.md` | DeepSeek (browser) | full read | 57574 B; keep — supersedes prior; 22 chunks, full feed; PDF extraction limits |
+| `plans-moos-retry-deepseek-browser.md` | DeepSeek (browser) | named omission | 57574 B; keep — supersedes prior; 22 chunks, full feed; PDF extraction limits; probe P1-P5 all absent despite full chunk feed |
 
 No file:
 - NVIDIA kimi/glm: disconnect. OpenRouter intellect/gemma: 429.
