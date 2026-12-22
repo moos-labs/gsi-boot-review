@@ -156,7 +156,8 @@ def publish(branch, filename, rec):
         f.write("\n")
     run(["git", "add", filename])
     run(["git", "commit", "--quiet", "-m",
-         f"grader {rec['verdict']} run={rec['run_id']} at {rec['graded_at']}"])
+         f"grader {rec.get('verdict', 'ack')} run={rec.get('run_id')} "
+         f"at {rec.get('graded_at') or rec.get('acked_at')}"])
     # fast-forward only: a non-ff rejection fails the job loudly, never force
     run(["git", "push", "--quiet", "origin", f"HEAD:refs/heads/{branch}"])
     return run(["git", "rev-parse", "HEAD"]).stdout.strip()
